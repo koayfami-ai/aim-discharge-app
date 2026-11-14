@@ -1442,7 +1442,7 @@ with tab6:
         p_r.add_run(f"• Resuscitation Status: {resus_str}\n")
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
-NIL'}")
+
 
         # Section 4: 5-Column Lab Table
         add_sec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
