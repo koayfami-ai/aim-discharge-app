@@ -1261,14 +1261,17 @@ with tab6:
         f"• Resuscitation Status: {resus_str}\n"
         f"• Maximum Ceiling Interventions: {ceiling_str}\n"
         f"• Directives / Notes: {resus_notes}\n\n"
+        
+        
         "[ 4. LABORATORY & DIAGNOSTIC TRENDS ]\n"
         f"Flowsheet Trend Table ({date_adm_str} vs {date_mid1_str} vs {date_mid2_str} vs {date_mid3_str} vs {date_dis_str}):\n"
     )
 
     for param, unit in lab_params:
-        v1, v2, v3, v4, v5 = lab_inputs[param]
+        p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
         if v1 or v2 or v3 or v4 or v5:
-            summary_text += f"  - {param:6s} ({unit:15s}):  {v1:8s} | {v2:8s} | {v3:8s} | {v4:8s} | {v5:8s}\n"
+            unit_str = f"({p_unit})" if p_unit != "Custom" else ""
+            summary_text += f"  - {p_name:18s} {unit_str:15s}:  {v1:8s} | {v2:8s} | {v3:8s} | {v4:8s} | {v5:8s}\n"
 
     summary_text += "\n[ 5. DISCHARGE MEDICATIONS ]\n"
     med_idx = 1
