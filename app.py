@@ -1442,19 +1442,21 @@ with tab6:
         p_r.add_run(f"• Resuscitation Status: {resus_str}\n")
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
+NIL'}")
 
         # Section 4: 5-Column Lab Table
         add_sec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
         
         active_labs = []
         for param, unit in lab_params:
-            v1, v2, v3, v4, v5 = lab_inputs[param]
+            p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
             if v1 or v2 or v3 or v4 or v5:
-                active_labs.append((param, unit, v1, v2, v3, v4, v5))
+                active_labs.append((p_name, p_unit, v1, v2, v3, v4, v5))
         
         num_rows = len(active_labs) + 1
         t_labs = doc.add_table(rows=num_rows, cols=6)
         t_labs.style = 'Table Grid'
+        
         
         headers = ["Parameter", f"Admission ({date_adm_str})", f"Ward Day 1 ({date_mid1_str})", f"Ward Day 2 ({date_mid2_str})", f"Ward Day 3 ({date_mid3_str})", f"Predischarge ({date_dis_str})"]
         for i, h in enumerate(headers):
