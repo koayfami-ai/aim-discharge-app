@@ -7,6 +7,30 @@ from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 import io
 
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
+import docx
+from docx.shared import Inches, Pt, RGBColor
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
+import io
+
+
+def _unpack_lab_input(item):
+    if not isinstance(item, (list, tuple)):
+        return "", "", "", "", "", "", ""
+    if len(item) == 7:
+        return str(item[0]), str(item[1]), str(item[2]), str(item[3]), str(item[4]), str(item[5]), str(item[6])
+    elif len(item) == 5:
+        return "", "", str(item[0]), str(item[1]), str(item[2]), str(item[3]), str(item[4])
+    else:
+        vals = [str(x) if x is not None else "" for x in item] + [""] * 7
+        return vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6]
+
 st.set_page_config(
     page_title="AIM Rapid Review Clinic Discharge Summary",
     page_icon="🏥",
