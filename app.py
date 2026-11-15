@@ -710,7 +710,7 @@ with tab4:
         ("Coag", "PT/aPTT/INR"),
         ("CRP", "mg/L"),
         ("HbA1c", "%"),
-        ("Trop I", "ug/L"),
+        ("Trop I", "ng/ml"),
         ("ProBNP", "pg/mL"),
         ("pH", "7.35-7.44"),
         ("PaO2", "83-108 mmHg"),
