@@ -742,7 +742,7 @@ with tab4:
         col_dis_hdr = f"Discharge ({date_dis_str})"
 
         dict_init = {
-            "Parameter": [f"{p} ({u})" if u != "Custom" else p for p, u in lab_params],
+            "Parameter": [f"{_get_p_u(item)[0]} ({_get_p_u(item)[1]})" if _get_p_u(item)[1] and _get_p_u(item)[1] != "Custom" else _get_p_u(item)[0] for item in lab_params],
             col_adm_hdr: [""] * len(lab_params),
             col_m1_hdr: [""] * len(lab_params),
             col_m2_hdr: [""] * len(lab_params),
@@ -756,6 +756,8 @@ with tab4:
             use_container_width=True,
             key="mob_editor_labs"
         )
+        
+        
 
         def _get_cell(data, row_i, col_name, col_i, default_val=""):
             try:
