@@ -1253,6 +1253,297 @@ with tab5:
     st.subheader("Select Prescribed Discharge Medications")
     st.caption("Check ONLY newly initiated or actively prescribed discharge medications below.")
 
+    col_m1, col_m2 = st.columns(2)
+    with col_m1:
+        # 1. Pantoprazole
+        m_panto = st.checkbox("Pantoprazole", value=True, key="chk_m_panto")
+        val_panto = ""
+        if m_panto:
+            val_panto = "40mg OD (Fixed)"
+                
+        # 2. Calcium Carbonate (CaCO3)
+        m_caco3 = st.checkbox("Calcium Carbonate (CaCO3)", value=False, key="chk_m_caco3")
+        val_caco3 = ""
+        if m_caco3:
+            c1, c2 = st.columns(2)
+            with c1:
+                caco_dose = st.selectbox("Dose", ["500 mg", "1 g", "1.5 g", "2 g"], key="sel_caco_dose")
+            with c2:
+                caco_freq = st.selectbox("Freq", ["BD", "OD", "TDS", "PRN"], key="sel_caco_freq")
+            val_caco3 = f"{caco_dose} {caco_freq}"
+                
+        # 3. Rocaltriol / Calcitriol
+        m_rocal = st.checkbox("Rocaltriol / Calcitriol", value=False, key="chk_m_rocal")
+        val_rocal = ""
+        if m_rocal:
+            c1, c2 = st.columns(2)
+            with c1:
+                rocal_dose = st.selectbox("Dose", ["0.25 mcg", "0.5 mcg", "0.75 mcg", "1 mcg"], key="sel_rocal_dose")
+            with c2:
+                rocal_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_rocal_freq")
+            val_rocal = f"{rocal_dose} {rocal_freq}"
+        
+        # 4. SGLT2i
+        m_sglt2 = st.checkbox("SGLT2i (Dapagliflozin / Empagliflozin)", value=True, key="chk_m_sglt2")
+        val_sglt2 = ""
+        if m_sglt2:
+            sglt2_choice = st.selectbox("Regimen", ["Dapagliflozin 10mg OD (Fixed)", "Empagliflozin 10mg OD", "Empagliflozin 25mg OD"], key="sel_sglt2_choice")
+            val_sglt2 = sglt2_choice
+
+        # 5. Spironolactone
+        m_spiro = st.checkbox("Spironolactone", value=False, key="chk_m_spiro")
+        val_spiro = ""
+        if m_spiro:
+            c1, c2 = st.columns(2)
+            with c1:
+                spiro_dose = st.selectbox("Dose", ["25 mg", "12.5 mg", "37.5 mg", "50 mg"], key="sel_spiro_dose")
+            with c2:
+                spiro_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_spiro_freq")
+            val_spiro = f"{spiro_dose} {spiro_freq}"
+
+        # 6. Frusemide
+        m_fruse = st.checkbox("Frusemide", value=True, key="chk_m_fruse")
+        val_fruse = ""
+        if m_fruse:
+            c1, c2 = st.columns(2)
+            with c1:
+                fruse_dose = st.selectbox("Dose", ["40 mg", "20 mg", "60 mg", "80 mg"], key="sel_fruse_dose")
+            with c2:
+                fruse_freq = st.selectbox("Freq", ["OD", "BD", "TDS", "QID", "PRN"], key="sel_fruse_freq")
+            val_fruse = f"{fruse_dose} {fruse_freq}"
+
+        # 7. Amlodipine
+        m_amlo = st.checkbox("Amlodipine", value=False, key="chk_m_amlo")
+        val_amlo = ""
+        if m_amlo:
+            c1, c2 = st.columns(2)
+            with c1:
+                amlo_dose = st.selectbox("Dose", ["5 mg", "10 mg"], key="sel_amlo_dose")
+            with c2:
+                amlo_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_amlo_freq")
+            val_amlo = f"{amlo_dose} {amlo_freq}"
+
+        # 8. Aspirin / Glyprin
+        m_glyprin = st.checkbox("Aspirin / Glyprin", value=True, key="chk_m_glyprin")
+        val_glyprin = ""
+        if m_glyprin:
+            val_glyprin = "1 tablet (100mg) OD (Fixed)"
+
+        # 9. Atorvastatin
+        m_atorva = st.checkbox("Atorvastatin", value=True, key="chk_m_atorva")
+        val_atorva = ""
+        if m_atorva:
+            c1, c2 = st.columns(2)
+            with c1:
+                atorva_dose = st.selectbox("Dose", ["40 mg", "80 mg"], key="sel_atorva_dose")
+            with c2:
+                atorva_freq = st.selectbox("Freq", ["ON (Night)", "OD", "PRN"], key="sel_atorva_freq")
+            val_atorva = f"{atorva_dose} {atorva_freq}"
+        
+        # 10. Bisoprolol
+        m_biso = st.checkbox("Bisoprolol", value=False, key="chk_m_biso")
+        val_biso = ""
+        if m_biso:
+            c1, c2 = st.columns(2)
+            with c1:
+                biso_dose = st.selectbox("Dose", ["1.25 mg", "2.5 mg", "3.75 mg", "5 mg"], key="sel_biso_dose")
+            with c2:
+                biso_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_biso_freq")
+            val_biso = f"{biso_dose} {biso_freq}"
+
+    with col_m2:
+        # 11. Perindopril
+        m_perin = st.checkbox("Perindopril", value=False, key="chk_m_perin")
+        val_perin = ""
+        if m_perin:
+            c1, c2 = st.columns(2)
+            with c1:
+                perin_dose = st.selectbox("Dose", ["2 mg", "4 mg", "6 mg", "8 mg"], key="sel_perin_dose")
+            with c2:
+                perin_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_perin_freq")
+            val_perin = f"{perin_dose} {perin_freq}"
+
+        # 12. ARNI (Sacubitril / Valsartan)
+        m_arni = st.checkbox("ARNI (Sacubitril / Valsartan)", value=False, key="chk_m_arni")
+        val_arni = ""
+        if m_arni:
+            c1, c2 = st.columns(2)
+            with c1:
+                arni_dose = st.selectbox("Dose", ["25 mg", "50 mg", "100 mg", "150 mg", "200 mg"], key="sel_arni_dose")
+            with c2:
+                arni_freq = st.selectbox("Freq", ["BD", "OD", "PRN"], key="sel_arni_freq")
+            val_arni = f"{arni_dose} {arni_freq}"
+
+        # 13. Metformin (IR & XR)
+        m_metformin = st.checkbox("Metformin", value=False, key="chk_m_metformin")
+        val_metformin = ""
+        if m_metformin:
+            c1, c2, c3 = st.columns([1.5, 1, 1])
+            with c1:
+                met_form = st.selectbox("Form", ["Metformin IR", "Metformin XR"], key="sel_met_form")
+            with c2:
+                met_dose = st.selectbox("Dose", ["500 mg", "1 g"], key="sel_met_dose")
+            with c3:
+                met_freq = st.selectbox("Freq", ["BD", "OD", "TDS", "PRN"], key="sel_met_freq")
+            val_metformin = f"{met_form} {met_dose} {met_freq}"
+
+        # 14. Gliclazide (Standard & MR)
+        m_gliclazide = st.checkbox("Gliclazide", value=False, key="chk_m_gliclazide")
+        val_gliclazide = ""
+        if m_gliclazide:
+            c1, c2, c3 = st.columns([1.5, 1, 1])
+            with c1:
+                glic_form = st.selectbox("Form", ["Gliclazide Standard", "Gliclazide MR"], key="sel_glic_form")
+            with c2:
+                if glic_form == "Gliclazide MR":
+                    glic_dose = st.selectbox("Dose", ["30 mg", "60 mg", "90 mg", "120 mg"], key="sel_glic_dose_mr")
+                else:
+                    glic_dose = st.selectbox("Dose", ["40 mg", "80 mg", "120 mg", "160 mg"], key="sel_glic_dose_std")
+            with c3:
+                glic_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_glic_freq")
+            val_gliclazide = f"{glic_form} {glic_dose} {glic_freq}"
+                
+        # 15. Subcutaneous Insulin Regimens
+        m_insulin = st.checkbox("SC Insulin Regimens", value=False, key="chk_m_insulin")
+        val_insulin = ""
+        if m_insulin:
+            c1, c2 = st.columns([1.5, 1])
+            with c1:
+                ins_type = st.selectbox("Regimen Type", ["SC Mixtard (BD)", "SC Insulatard BIDS (BD)", "SC Insulatard Basal-Bolus (ON)", "SC Actrapid (OD/BD/TDS)", "SC Glargine / Lantus (ON)"], key="sel_ins_type")
+            with c2:
+                ins_dose = st.text_input("Dose Details (e.g. 12u BD / 10u ON)", value="12u BD", key="txt_ins_dose")
+            val_insulin = f"{ins_type}: {ins_dose}"
+
+        # 16. Prazosin
+        m_prazosin = st.checkbox("Prazosin", value=False, key="chk_m_prazosin")
+        val_prazosin = ""
+        if m_prazosin:
+            c1, c2 = st.columns(2)
+            with c1:
+                prazo_dose = st.selectbox("Dose", ["0.5 mg", "1 mg", "1.5 mg", "2 mg"], key="sel_prazo_dose")
+            with c2:
+                prazo_freq = st.selectbox("Freq", ["TDS", "QID", "BD", "PRN"], key="sel_prazo_freq")
+            val_prazosin = f"{prazo_dose} {prazo_freq}"
+
+        # 17. Zincofer
+        m_zincofer = st.checkbox("Zincofer", value=False, key="chk_m_zincofer")
+        val_zincofer = ""
+        if m_zincofer:
+            c1, c2 = st.columns(2)
+            with c1:
+                zinc_dose = st.selectbox("Dose", ["1 tablet", "2 tablets"], key="sel_zinc_dose")
+            with c2:
+                zinc_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_zinc_freq")
+            val_zincofer = f"{zinc_dose} {zinc_freq}"
+
+        # 18. Vit B12 / Folate / Multivitamins
+        m_vit = st.checkbox("Vit B12 / Folate / Multivitamins", value=False, key="chk_m_vit")
+        val_vit = ""
+        if m_vit:
+            c1, c2 = st.columns(2)
+            with c1:
+                vit_dose = st.selectbox("Dose", ["1 tablet", "2 tablets"], key="sel_vit_dose")
+            with c2:
+                vit_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_vit_freq")
+            val_vit = f"{vit_dose} {vit_freq}"
+
+        # 19. Syp Morphine
+        m_morphine = st.checkbox("Syp Morphine", value=False, key="chk_m_morphine")
+        val_morphine = ""
+        if m_morphine:
+            c1, c2 = st.columns(2)
+            with c1:
+                morph_dose = st.text_input("Dosage (e.g. 5mg / 2.5ml)", value="5mg", key="txt_morph_dose")
+            with c2:
+                morph_freq = st.selectbox("Freq", ["4-hourly", "PRN", "OD", "BD", "TDS", "QID"], key="sel_morph_freq")
+            val_morphine = f"{morph_dose} {morph_freq}"
+
+        # 20. Paracetamol (PCM)
+        m_pcm = st.checkbox("Paracetamol (PCM)", value=False, key="chk_m_pcm")
+        val_pcm = ""
+        if m_pcm:
+            c1, c2 = st.columns(2)
+            with c1:
+                pcm_dose = st.selectbox("Dose", ["1 g (2 tablets)", "500 mg (1 tablet)"], key="sel_pcm_dose")
+            with c2:
+                pcm_freq = st.selectbox("Freq", ["QID PRN", "TDS PRN", "QID", "TDS", "PRN"], key="sel_pcm_freq")
+            val_pcm = f"{pcm_dose} {pcm_freq}"
+
+    med_custom = st.text_area("Additional Discharge Medications", value="", key="txt_med_custom")
+
+    # Oral Steroid Regimen Section
+    st.subheader("Oral Prednisolone & Dexamethasone Regimen")
+    
+    # Prednisolone
+    chk_p_reg = st.checkbox("Prescribe Oral Prednisolone Regimen", key="chk_p_reg")
+    pred_steps_list = []
+    pred_regimen_summary = ""
+    if chk_p_reg:
+        p_ind = st.text_input("Indication", value="COPD / Asthma / ILD Flare", key="txt_p_ind")
+        st.markdown("**Configure Step-by-Step Tapering Steps:**")
+        
+        c_s1, c_s2, c_s3 = st.columns(3)
+        with c_s1:
+            p_d1 = st.selectbox("Step 1 Dose", ["30 mg", "40 mg", "50 mg", "60 mg", "20 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d1")
+            p_f1 = st.selectbox("Step 1 Freq", ["OD", "BD", "OFF"], key="sel_p_f1")
+            p_dur1 = st.selectbox("Step 1 Duration", ["5 days", "3 days", "7 days", "10 days", "14 days"], key="sel_p_dur1")
+            if p_f1 != "OFF":
+                pred_steps_list.append(f"  - Step 1: Prednisolone {p_d1} {p_f1} for {p_dur1}")
+
+        with c_s2:
+            p_d2 = st.selectbox("Step 2 Dose", ["20 mg", "30 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d2")
+            p_f2 = st.selectbox("Step 2 Freq", ["OD", "BD", "OFF"], key="sel_p_f2")
+            p_dur2 = st.selectbox("Step 2 Duration", ["5 days", "3 days", "7 days", "10 days"], key="sel_p_dur2")
+            if p_f2 != "OFF":
+                pred_steps_list.append(f"  - Step 2: Then {p_d2} {p_f2} for {p_dur2}")
+
+        with c_s3:
+            p_d3 = st.selectbox("Step 3 Dose", ["10 mg", "15 mg", "5 mg"], key="sel_p_d3")
+            p_f3 = st.selectbox("Step 3 Freq", ["OD", "BD", "OFF"], key="sel_p_f3")
+            p_dur3 = st.selectbox("Step 3 Duration", ["5 days", "3 days", "7 days"], key="sel_p_dur3")
+            if p_f3 != "OFF":
+                pred_steps_list.append(f"  - Step 3: Then {p_d3} {p_f3} for {p_dur3}")
+
+        c_s4, c_s5 = st.columns(2)
+        with c_s4:
+            p_d4 = st.selectbox("Step 4 Dose", ["5 mg", "10 mg"], key="sel_p_d4")
+            p_f4 = st.selectbox("Step 4 Freq", ["OFF", "OD"], key="sel_p_f4")
+            p_dur4 = st.selectbox("Step 4 Duration", ["5 days", "3 days", "Then OFF"], key="sel_p_dur4")
+            if p_f4 != "OFF":
+                pred_steps_list.append(f"  - Step 4: Then {p_d4} {p_f4} for {p_dur4}")
+
+        pred_regimen_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(pred_steps_list)
+        st.text_area("Oral Prednisolone Regimen Summary Box", value=pred_regimen_summary, height=130)
+
+    # Dexamethasone
+    chk_d_reg = st.checkbox("Prescribe Oral Dexamethasone Regimen", key="chk_d_reg")
+    dexa_steps_list = []
+    dexa_regimen_summary = ""
+    if chk_d_reg:
+        d_ind = st.text_input("Indication (Dexa)", value="Brain Edema / Flare", key="txt_d_ind")
+        st.markdown("**Configure Step-by-Step Steps:**")
+        
+        cd_1, cd_2 = st.columns(2)
+        with cd_1:
+            d_d1 = st.selectbox("Step 1 Dose (Dexa)", ["6 mg", "8 mg", "4 mg", "2 mg"], key="sel_d_d1")
+            d_f1 = st.selectbox("Step 1 Freq (Dexa)", ["OD", "BD", "OFF"], key="sel_d_f1")
+            d_dur1 = st.selectbox("Step 1 Duration (Dexa)", ["5 days", "3 days", "7 days", "10 days"], key="sel_d_dur1")
+            if d_f1 != "OFF":
+                dexa_steps_list.append(f"  - Step 1: Dexamethasone {d_d1} {d_f1} for {d_dur1}")
+
+        with cd_2:
+            d_d2 = st.selectbox("Step 2 Dose (Dexa)", ["4 mg", "2 mg", "1 mg"], key="sel_d_d2")
+            d_f2 = st.selectbox("Step 2 Freq (Dexa)", ["OD", "OFF"], key="sel_d_f2")
+            d_dur2 = st.selectbox("Step 2 Duration (Dexa)", ["5 days", "3 days", "Then OFF"], key="sel_d_dur2")
+            if d_f2 != "OFF":
+                dexa_steps_list.append(f"  - Step 2: Then {d_d2} {d_f2} for {d_dur2}")
+
+        dexa_regimen_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(dexa_steps_list)
+        st.text_area("Oral Dexamethasone Regimen Summary Box", value=dexa_regimen_summary, height=110)
+
+
+
+
 
 with tab6:
     st.header("6. Final Review & Export Options")
