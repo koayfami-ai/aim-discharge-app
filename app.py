@@ -954,51 +954,9 @@ with tab3:
 
 with tab4:
     st.header("4. Investigations & Diagnostic Trends")
-    
-    st.subheader("🩸 Serial Arterial Blood Gas (ABG) Monitoring Table")
-    st.caption("⚡ Enter up to 5 serial ABG timestamps and values below. Date & Time can be entered individually for each column.")
-    
-    st.markdown("**1. Enter ABG Date & Time Headers:**")
-    cabg1, cabg2, cabg3, cabg4, cabg5 = st.columns(5)
-    with cabg1:
-        abg_time_1 = st.text_input("ABG #1 Date/Time", value="01/12 08:00", key="txt_abg_time_1")
-    with cabg2:
-        abg_time_2 = st.text_input("ABG #2 Date/Time", value="01/12 14:00", key="txt_abg_time_2")
-    with cabg3:
-        abg_time_3 = st.text_input("ABG #3 Date/Time", value="02/12 02:00", key="txt_abg_time_3")
-    with cabg4:
-        abg_time_4 = st.text_input("ABG #4 Date/Time", value="02/12 10:00", key="txt_abg_time_4")
-    with cabg5:
-        abg_time_5 = st.text_input("ABG #5 Date/Time", value="02/12 18:00", key="txt_abg_time_5")
+    st.caption("5 Serial Timestamps across admission, ward progress, and predischarge.")
 
-    st.markdown("**2. Enter ABG Parameter Values:**")
-    abg_inputs = {}
-    abg_rows_def = [
-        ("FiO2 (%)", "txt_abg_fio2"),
-        ("pH", "txt_abg_ph"),
-        ("PaO2 (mmHg)", "txt_abg_pao2"),
-        ("PaCO2 (mmHg)", "txt_abg_paco2"),
-        ("HCO3- (mmol/L)", "txt_abg_hco3"),
-        ("BE (Base Excess)", "txt_abg_be"),
-        ("Lactate (mmol/L)", "txt_abg_lac")
-    ]
-    
-    for label, key_prefix in abg_rows_def:
-        st.markdown(f"**{label}**")
-        c1, c2, c3, c4, c5 = st.columns(5)
-        v1 = c1.text_input(f"{label} #1", value="", key=f"{key_prefix}_1", label_visibility="collapsed")
-        v2 = c2.text_input(f"{label} #2", value="", key=f"{key_prefix}_2", label_visibility="collapsed")
-        v3 = c3.text_input(f"{label} #3", value="", key=f"{key_prefix}_3", label_visibility="collapsed")
-        v4 = c4.text_input(f"{label} #4", value="", key=f"{key_prefix}_4", label_visibility="collapsed")
-        v5 = c5.text_input(f"{label} #5", value="", key=f"{key_prefix}_5", label_visibility="collapsed")
-        abg_inputs[label] = (v1, v2, v3, v4, v5)
-
-    st.markdown("---")
-
-    st.subheader("🧪 Main Laboratory Investigations Trend Table (5-Column Format)")
-    st.caption("5 Serial Date Timestamps: Admission → Random Ward Day 1 → Random Ward Day 2 → Random Ward Day 3 → Predischarge Date")
-        
-    st.markdown("**1. Select 5 Serial Date Headers:**")
+    st.subheader("1. Select 5 Serial Date Headers for Investigation Trend Tables")
     col_d1, col_d2, col_d3 = st.columns(3)
     with col_d1:
         dt_adm = st.date_input("Admission Date", value=None, format="DD/MM/YYYY", key="lbl_adm_date")
@@ -1018,13 +976,105 @@ with tab4:
         dt_dis = st.date_input("Predischarge Date", value=None, format="DD/MM/YYYY", key="lbl_dis_date")
         date_dis_str = dt_dis.strftime("%d/%m/%Y") if dt_dis else "Predischarge"
 
-    st.markdown("**2. Enter Lab Values:**")
+    st.markdown("---")
+
     entry_mode = st.radio(
         "Select Layout for Your Device:",
         ["📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)", "💻 Desktop Grid (Individual Columns)"],
         horizontal=True,
         key="lab_entry_mode"
     )
+
+    # -------------------------------------------------------------
+    # 🩸 SEPARATED TABLE 1: SERIAL ARTERIAL BLOOD GAS (ABG) FLOWSHEET
+    # -------------------------------------------------------------
+    st.subheader("🩸 Serial Arterial Blood Gas (ABG) Flowsheet (Separated Table)")
+    st.caption("⚡ Columns match serial investigation dates. Customize timestamps below if ABG was drawn at specific times.")
+
+    with st.expander("⏱️ Optional: Customize ABG Column Date/Time Headers", expanded=False):
+        cabg1, cabg2, cabg3, cabg4, cabg5 = st.columns(5)
+        with cabg1:
+            abg_time_1 = st.text_input("ABG #1 Time/Date", value=date_adm_str, key="txt_abg_time_1")
+        with cabg2:
+            abg_time_2 = st.text_input("ABG #2 Time/Date", value=date_mid1_str, key="txt_abg_time_2")
+        with cabg3:
+            abg_time_3 = st.text_input("ABG #3 Time/Date", value=date_mid2_str, key="txt_abg_time_3")
+        with cabg4:
+            abg_time_4 = st.text_input("ABG #4 Time/Date", value=date_mid3_str, key="txt_abg_time_4")
+        with cabg5:
+            abg_time_5 = st.text_input("ABG #5 Time/Date", value=date_dis_str, key="txt_abg_time_5")
+
+    if "txt_abg_time_1" not in st.session_state or not st.session_state.get("txt_abg_time_1"):
+        abg_time_1 = date_adm_str
+    if "txt_abg_time_2" not in st.session_state or not st.session_state.get("txt_abg_time_2"):
+        abg_time_2 = date_mid1_str
+    if "txt_abg_time_3" not in st.session_state or not st.session_state.get("txt_abg_time_3"):
+        abg_time_3 = date_mid2_str
+    if "txt_abg_time_4" not in st.session_state or not st.session_state.get("txt_abg_time_4"):
+        abg_time_4 = date_mid3_str
+    if "txt_abg_time_5" not in st.session_state or not st.session_state.get("txt_abg_time_5"):
+        abg_time_5 = date_dis_str
+
+    abg_params = [
+        ("FiO2 (%)", "txt_abg_fio2"),
+        ("pH", "txt_abg_ph"),
+        ("PaO2 (mmHg)", "txt_abg_pao2"),
+        ("PaCO2 (mmHg)", "txt_abg_paco2"),
+        ("HCO3- (mmol/L)", "txt_abg_hco3"),
+        ("BE (Base Excess)", "txt_abg_be"),
+        ("Lactate (mmol/L)", "txt_abg_lac")
+    ]
+
+    abg_inputs = {}
+
+    if entry_mode == "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)":
+        st.caption("💡 Tip: Enter ABG parameter values across columns for each draw.")
+        abg_grid_data = []
+        for label, _ in abg_params:
+            abg_grid_data.append({
+                "Parameter": label,
+                abg_time_1: "",
+                abg_time_2: "",
+                abg_time_3: "",
+                abg_time_4: "",
+                abg_time_5: ""
+            })
+        if pd is not None:
+            df_abg_template = pd.DataFrame(abg_grid_data)
+            edited_abg_df = st.data_editor(
+                df_abg_template,
+                num_rows="dynamic",
+                use_container_width=True,
+                key="mob_editor_abg"
+            )
+            for idx, row in edited_abg_df.iterrows():
+                p_name = str(row.get("Parameter", "")).strip()
+                v1 = str(row.get(abg_time_1, "")) if row.get(abg_time_1) is not None else ""
+                v2 = str(row.get(abg_time_2, "")) if row.get(abg_time_2) is not None else ""
+                v3 = str(row.get(abg_time_3, "")) if row.get(abg_time_3) is not None else ""
+                v4 = str(row.get(abg_time_4, "")) if row.get(abg_time_4) is not None else ""
+                v5 = str(row.get(abg_time_5, "")) if row.get(abg_time_5) is not None else ""
+                if p_name:
+                    abg_inputs[p_name] = (v1, v2, v3, v4, v5)
+
+    if not abg_inputs or entry_mode == "💻 Desktop Grid (Individual Columns)":
+        for label, key_prefix in abg_params:
+            st.markdown(f"**{label}**")
+            c1, c2, c3, c4, c5 = st.columns(5)
+            v1 = c1.text_input(f"{label} ({abg_time_1})", value="", key=f"{key_prefix}_1", label_visibility="collapsed")
+            v2 = c2.text_input(f"{label} ({abg_time_2})", value="", key=f"{key_prefix}_2", label_visibility="collapsed")
+            v3 = c3.text_input(f"{label} ({abg_time_3})", value="", key=f"{key_prefix}_3", label_visibility="collapsed")
+            v4 = c4.text_input(f"{label} ({abg_time_4})", value="", key=f"{key_prefix}_4", label_visibility="collapsed")
+            v5 = c5.text_input(f"{label} ({abg_time_5})", value="", key=f"{key_prefix}_5", label_visibility="collapsed")
+            abg_inputs[label] = (v1, v2, v3, v4, v5)
+
+    st.markdown("---")
+
+    # -------------------------------------------------------------
+    # 🧪 SEPARATED TABLE 2: MAIN LABORATORY INVESTIGATIONS
+    # -------------------------------------------------------------
+    st.subheader("🧪 Main Laboratory Investigations Trend Table (Separated Table)")
+    st.caption("5 Serial Date Columns: Admission → Ward Day 1 → Ward Day 2 → Ward Day 3 → Predischarge Date")
 
     lab_params = [
         ("Hb", "g/dL"),
@@ -1094,8 +1144,6 @@ with tab4:
             v4 = c4.text_input(f"{p} ({date_mid3_str})", value="", key=f"sel_{p.lower()}_d4", label_visibility="collapsed")
             v5 = c5.text_input(f"{p} ({date_dis_str})", value="", key=f"sel_{p.lower()}_d5", label_visibility="collapsed")
             lab_inputs[p] = (p, u, v1, v2, v3, v4, v5)
-
-
 with tab5:
     st.header("5. Discharge Medication Regimen & Medication Reconciliation")
 
@@ -1594,7 +1642,7 @@ with tab6:
     active_labs = []
     for p_name, (p_n, p_u, v1, v2, v3, v4, v5) in lab_inputs.items():
         if v1 or v2 or v3 or v4 or v5:
-            active_labs.append((p_name, p_n, p_u, v1, v2, v3, v4, v5))
+            active_labs.append((p_n, p_u, v1, v2, v3, v4, v5))
     num_rows = len(active_labs) + 1
     headers = ["Parameter", date_adm_str, date_mid1_str, date_mid2_str, date_mid3_str, date_dis_str]
 
