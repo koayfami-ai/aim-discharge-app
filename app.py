@@ -537,7 +537,7 @@ with tab3:
     st.subheader("Main Presentation & Acute Interventions")
     presentation = st.text_area("Main Presentation & Associated Symptoms/Signs", value="", key="txt_presentation")
         
-    st.markdown("#### 🚑 Acute Interventions")
+    st.markdown("#### 🚑 Initial Acute Interventions")
     col_int1, col_int2 = st.columns(2)
     with col_int1:
         int_o2 = st.text_input("Oxygen Therapy", value="", key="txt_int_o2")
@@ -549,7 +549,7 @@ with tab3:
 
     with col_int2:
         st.markdown("**Bedside Scan (POCUS)**")
-        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team", "Primary Care / Klinik Kesihatan", "Others"], key="sel_ed_pocus_by")
+        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Others"], key="sel_ed_pocus_by")
         txt_ed_pocus_by_custom = st.text_input("Specify Performer Name/Team (Optional)", value="", key="txt_ed_pocus_by_custom")
         ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
         
@@ -597,12 +597,16 @@ with tab3:
         chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
         so_vte_detail = ""
         if chk_so_vte:
-            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane (LMWH)", "SC Heparin 5000 unit BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
+            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
             
         chk_so_cardiac_mon = st.checkbox("Continuous Cardiac Telemetry / Monitoring", key="chk_so_cardiac_mon")
         chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", value=True, key="chk_so_io")
         chk_so_weight = st.checkbox("Daily Weight Monitoring Protocol", key="chk_so_weight")
         
+        chk_so_fluid_res = st.checkbox("Fluid Restriction Protocol", key="chk_so_fluid_res")
+        so_fluid_res_amount = ""
+        if chk_so_fluid_res:
+            so_fluid_res_amount = st.selectbox("Daily Fluid Limit", ["1.0 L/day", "1.2 L/day", "1.5 L/day", "2.0 L/day"], key="sel_so_fluid_res_amount")
 
     so_notes = st.text_input("Additional Standing Orders / Nursing Care Remarks", value="", key="txt_so_notes", placeholder="e.g. Target SBP 110-130 mmHg, SpO2 92-96%, call HO if urine <30ml/hr")
 
@@ -654,8 +658,8 @@ with tab3:
             mero_comp = mero_c_dt.strftime("%d/%m/%Y") if mero_c_dt else ""
             inmed_list.append(f"• IV Meropenem {mero_dose} {mero_freq} [Started: {mero_start if mero_start else 'N/A'} | Completed: {mero_comp if mero_comp else 'N/A'}]")
 
-        # 4. IV Tazosin
-        chk_tazo = st.checkbox("IV Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
+        # 4. Tazosin
+        chk_tazo = st.checkbox("Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
         if chk_tazo:
             c_d, c_f = st.columns(2)
             tazo_dose = c_d.selectbox("Dose", ["2.25g", "3.375g", "4.5g"], key="sel_in_tazo_d")
@@ -667,8 +671,8 @@ with tab3:
             tazo_comp = tazo_c_dt.strftime("%d/%m/%Y") if tazo_c_dt else ""
             inmed_list.append(f"• Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
 
-        # 5. IV Cefepime
-        chk_cefep = st.checkbox("IV Cefepime", key="chk_in_cefep")
+        # 5. Cefepime
+        chk_cefep = st.checkbox("Cefepime", key="chk_in_cefep")
         if chk_cefep:
             c_d, c_f = st.columns(2)
             cefep_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_cefep_d")
@@ -680,8 +684,8 @@ with tab3:
             cefep_comp = cefep_c_dt.strftime("%d/%m/%Y") if cefep_c_dt else ""
             inmed_list.append(f"• Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
 
-        # 6. IV Ceftriaxone
-        chk_ceftri = st.checkbox("IV Ceftriaxone", key="chk_in_ceftri")
+        # 6. Ceftriaxone
+        chk_ceftri = st.checkbox("Ceftriaxone", key="chk_in_ceftri")
         if chk_ceftri:
             c_d, c_f = st.columns(2)
             ceftri_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_ceftri_d")
@@ -693,7 +697,7 @@ with tab3:
             ceftri_comp = ceftri_c_dt.strftime("%d/%m/%Y") if ceftri_c_dt else ""
             inmed_list.append(f"• Ceftriaxone {ceftri_dose} {ceftri_freq} [Started: {ceftri_start if ceftri_start else 'N/A'} | Completed: {ceftri_comp if ceftri_comp else 'N/A'}]")
 
-        # 7. IV Fortum
+        # 7. Fortum
         chk_fortum = st.checkbox("IV Fortum (Ceftazidime)", key="chk_in_fortum")
         if chk_fortum:
             c_d, c_f = st.columns(2)
@@ -707,8 +711,8 @@ with tab3:
             inmed_list.append(f"• IV Fortum (Ceftazidime) {fortum_dose} {fortum_freq} [Started: {fortum_start if fortum_start else 'N/A'} | Completed: {fortum_comp if fortum_comp else 'N/A'}]")
 
     with ci_2:
-        # 8. IV Ciprofloxacin
-        chk_cipro = st.checkbox("IV Ciprofloxacin", key="chk_in_cipro")
+        # 8. Ciprofloxacin
+        chk_cipro = st.checkbox("Ciprofloxacin", key="chk_in_cipro")
         if chk_cipro:
             c_d, c_f = st.columns(2)
             cipro_dose = c_d.selectbox("Dose", ["200 mg", "400 mg", "500 mg"], key="sel_in_cipro_d")
@@ -721,7 +725,7 @@ with tab3:
             inmed_list.append(f"• Ciprofloxacin {cipro_dose} {cipro_freq} [Started: {cipro_start if cipro_start else 'N/A'} | Completed: {cipro_comp if cipro_comp else 'N/A'}]")
 
         # 9. Azithromycin
-        chk_azith = st.checkbox("IV/Oral Azithromycin", key="chk_in_azith")
+        chk_azith = st.checkbox("Azithromycin", key="chk_in_azith")
         if chk_azith:
             c_d, c_f = st.columns(2)
             azith_dose = c_d.selectbox("Dose", ["250 mg", "500 mg"], key="sel_in_azith_d")
@@ -734,7 +738,7 @@ with tab3:
             inmed_list.append(f"• Azithromycin {azith_dose} ({azith_dur}) [Started: {azith_start if azith_start else 'N/A'} | Completed: {azith_comp if azith_comp else 'N/A'}]")
 
         # 10. Clindamycin
-        chk_clinda = st.checkbox("IV Clindamycin", key="chk_in_clinda")
+        chk_clinda = st.checkbox("Clindamycin", key="chk_in_clinda")
         if chk_clinda:
             c_d, c_f = st.columns(2)
             clinda_dose = c_d.selectbox("Dose", ["300 mg", "600 mg"], key="sel_in_clinda_d")
@@ -785,29 +789,27 @@ with tab3:
             pantoin_comp = pantoin_c_dt.strftime("%d/%m/%Y") if pantoin_c_dt else ""
             inmed_list.append(f"• IV Pantoprazole {pantoin_dose} {pantoin_freq} [Started: {pantoin_start if pantoin_start else 'N/A'} | Completed: {pantoin_comp if pantoin_comp else 'N/A'}]")
 
-      
-        # 14. Nebuliser Salbutamol
-        chk_salb = st.checkbox("Nebuliser Salbutamol", key="chk_in_salb")
+        # 14. IV GTN
+        chk_gtnin = st.checkbox("IV GTN Infusion", key="chk_in_gtn")
+        if chk_gtnin:
+            c_s, c_c = st.columns(2)
+            gtnin_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_s")
+            gtnin_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_c")
+            gtnin_start = gtnin_s_dt.strftime("%d/%m/%Y") if gtnin_s_dt else ""
+            gtnin_comp = gtnin_c_dt.strftime("%d/%m/%Y") if gtnin_c_dt else ""
+            inmed_list.append(f"• IV GTN Infusion [Started: {gtnin_start if gtnin_start else 'N/A'} | Completed: {gtnin_comp if gtnin_comp else 'N/A'}]")
+
+        # 15. Nebuliser Salbutamol
+        chk_salb = st.checkbox("Nebuliser Salbutamol / Combivent", key="chk_in_salb")
         if chk_salb:
-            c_f = st.selectbox("Freq", [" hrly", "2 hrly", "4 hrly", "PRN", "STAT"], key="sel_in_salb_f")
+            c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
             c_s, c_c = st.columns(2)
             salb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_salb_s")
             salb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_salb_c")
             salb_start = salb_s_dt.strftime("%d/%m/%Y") if salb_s_dt else ""
             salb_comp = salb_c_dt.strftime("%d/%m/%Y") if salb_c_dt else ""
             inmed_list.append(f"• Nebuliser Salbutamol {c_f} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
-       
-       # 14. Nebuliser Combivent
-        chk_comb = st.checkbox("Nebuliser Combivent", key="chk_in_comb")
-        if chk_comb:
-            c_f = st.selectbox("Freq", ["4 hrly", "PRN", "STAT"], key="sel_in_comb_f")
-            c_s, c_c = st.columns(2)
-            comb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_comb_s")
-            comb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_comb_c")
-            comb_start = comb_s_dt.strftime("%d/%m/%Y") if comb_s_dt else ""
-            comb_comp = comb_c_dt.strftime("%d/%m/%Y") if comb_c_dt else ""
-            inmed_list.append(f"• Nebuliser Combivent {c_f} [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
-            
+
         # 16. Neb Combivent
         chk_comb = st.checkbox("Nebuliser Pulmicort (Budesonide)", key="chk_in_pulm")
         if chk_comb:
@@ -954,7 +956,7 @@ with tab4:
     st.header("4. Investigations & Diagnostic Trends")
     st.caption("5 Serial Timestamps across admission, ward progress, and predischarge.")
 
-    st.subheader("1. Select 5 Serial Date Headers for Investigation Trend Tables (other than ABG)")
+    st.subheader("1. Select 5 Serial Date Headers for Investigation Trend Tables")
     col_d1, col_d2, col_d3 = st.columns(3)
     with col_d1:
         dt_adm = st.date_input("Admission Date", value=None, format="DD/MM/YYYY", key="lbl_adm_date")
@@ -984,10 +986,11 @@ with tab4:
     )
 
     # -------------------------------------------------------------
-    # 🩸 TABLE 1: SERIAL ARTERIAL BLOOD GAS (ABG) FLOWSHEET
+    # 🩸 SEPARATED TABLE 1: SERIAL ARTERIAL BLOOD GAS (ABG) FLOWSHEET
     # -------------------------------------------------------------
-    st.subheader("🩸 Serial Arterial Blood Gas (ABG) Flowsheet")
+    st.subheader("🩸 Serial Arterial Blood Gas (ABG) Flowsheet (10-Column Table)")
     st.caption("⚡ Enter up to 10 serial ABG timestamps and values below (e.g. ABG #1 to ABG #10). Columns with data will automatically compile into your exports.")
+
     with st.expander("⏱️ Optional: Customize ABG Date/Time Headers (10 Columns)", expanded=False):
         st.markdown("**Draws #1 to #5:**")
         cabg1, cabg2, cabg3, cabg4, cabg5 = st.columns(5)
@@ -1081,9 +1084,9 @@ with tab4:
     st.markdown("---")
 
     # -------------------------------------------------------------
-    # 🧪 TABLE 2: MAIN LABORATORY INVESTIGATIONS
+    # 🧪 SEPARATED TABLE 2: MAIN LABORATORY INVESTIGATIONS
     # -------------------------------------------------------------
-    st.subheader("🧪 Main Laboratory Investigations Trend Table ")
+    st.subheader("🧪 Main Laboratory Investigations Trend Table (Separated Table)")
     st.caption("5 Serial Date Columns: Admission → Ward Day 1 → Ward Day 2 → Ward Day 3 → Predischarge Date")
 
     lab_params = [
@@ -1096,12 +1099,21 @@ with tab4:
         ("Creat", "umol/L"),
         ("Na", "mmol/L"),
         ("K", "mmol/L"),
-        ("LDH", "U/L"),
+        ("Cl", "mmol/L"),
+        ("Mg", "mmol/L"),
+        ("PO4", "mmol/L"),
+        ("Ca / Alb-Ca", "mmol/L"),
         ("ALT", "U/L"),
+        ("AST", "U/L"),
+        ("Bilirubin", "umol/L"),
+        ("Alk Phos", "U/L"),
+        ("Albumin", "g/L"),
         ("Coag", "PT/aPTT/INR"),
         ("CRP", "mg/L"),
         ("Troponin", "ng/L"),
-        ("NT-proBNP", "pg/mL")
+        ("NT-proBNP", "pg/mL"),
+        ("Lactate", "mmol/L"),
+        ("Procalcitonin / D-Dimer", "ng/mL")
     ]
 
     lab_inputs = {}
@@ -1148,12 +1160,31 @@ with tab4:
             p, u = _get_p_u(item)
             st.markdown(f"**{p}** ({u})")
             c1, c2, c3, c4, c5 = st.columns(5)
-            v1 = c1.text_input(f"{p} ({date_adm_str})", value="", key=f"sel_{p.lower()}_d1", label_visibility="collapsed")
-            v2 = c2.text_input(f"{p} ({date_mid1_str})", value="", key=f"sel_{p.lower()}_d2", label_visibility="collapsed")
-            v3 = c3.text_input(f"{p} ({date_mid2_str})", value="", key=f"sel_{p.lower()}_d3", label_visibility="collapsed")
-            v4 = c4.text_input(f"{p} ({date_mid3_str})", value="", key=f"sel_{p.lower()}_d4", label_visibility="collapsed")
-            v5 = c5.text_input(f"{p} ({date_dis_str})", value="", key=f"sel_{p.lower()}_d5", label_visibility="collapsed")
+            v1 = c1.text_input(f"{p} ({date_adm_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d1", label_visibility="collapsed")
+            v2 = c2.text_input(f"{p} ({date_mid1_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d2", label_visibility="collapsed")
+            v3 = c3.text_input(f"{p} ({date_mid2_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d3", label_visibility="collapsed")
+            v4 = c4.text_input(f"{p} ({date_mid3_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d4", label_visibility="collapsed")
+            v5 = c5.text_input(f"{p} ({date_dis_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d5", label_visibility="collapsed")
             lab_inputs[p] = (p, u, v1, v2, v3, v4, v5)
+
+    st.markdown("---")
+    st.markdown("#### 🔬 Other Investigations & Custom Lab Parameters (Other Ix)")
+    st.caption("Type any additional investigation name and unit below (e.g. Serum Amylase U/L, HbA1c %, TSH, Blood Culture) to track serial values across the 5 date columns:")
+
+    for c_i in range(1, 6):
+        c_label_col, c_vals_col = st.columns([1.5, 3.5])
+        with c_label_col:
+            c_ix_lbl = st.text_input(f"Other Ix #{c_i} Name & Unit", value="", key=f"txt_custom_ix_lbl_{c_i}", placeholder=f"e.g. Serum Amylase (U/L)")
+        with c_vals_col:
+            if c_ix_lbl.strip():
+                c1, c2, c3, c4, c5 = st.columns(5)
+                cv1 = c1.text_input(f"{c_ix_lbl} ({date_adm_str})", value="", key=f"txt_custom_ix_v1_{c_i}", label_visibility="collapsed")
+                cv2 = c2.text_input(f"{c_ix_lbl} ({date_mid1_str})", value="", key=f"txt_custom_ix_v2_{c_i}", label_visibility="collapsed")
+                cv3 = c3.text_input(f"{c_ix_lbl} ({date_mid2_str})", value="", key=f"txt_custom_ix_v3_{c_i}", label_visibility="collapsed")
+                cv4 = c4.text_input(f"{c_ix_lbl} ({date_mid3_str})", value="", key=f"txt_custom_ix_v4_{c_i}", label_visibility="collapsed")
+                cv5 = c5.text_input(f"{c_ix_lbl} ({date_dis_str})", value="", key=f"txt_custom_ix_v5_{c_i}", label_visibility="collapsed")
+                if cv1 or cv2 or cv3 or cv4 or cv5:
+                    lab_inputs[c_ix_lbl.strip()] = (c_ix_lbl.strip(), "Custom", cv1, cv2, cv3, cv4, cv5)
 with tab5:
     st.header("5. Discharge Medication Regimen & Medication Reconciliation")
 
@@ -1167,7 +1198,7 @@ with tab5:
     continued_home_meds = []
     withheld_home_meds = []
 
-    hm_statuses = ["ON (Continued)", "WH (Withheld)", "OFF (Discontinued)", "REDUCE", "INCREASE"]
+    hm_statuses = ["CONT (Ward & Discharge)", "CONT (In Ward Only)", "CONT (Upon Discharge)", "WH (Withheld)", "OFF (Discontinued)", "REDUCE (Dose Reduced)", "INCREASE (Dose Increased)"]
 
     col_hm1, col_hm2 = st.columns(2)
     with col_hm1:
@@ -1177,13 +1208,13 @@ with tab5:
             c_d, c_s = st.columns([2, 1])
             hm_ras_name = c_d.text_input("Medication & Dose", value="Perindopril 4mg OD", key="txt_hm_ras_name")
             hm_ras_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ras_stat")
-            hm_ras_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/ INCREASE (if applicable)", value="", key="txt_hm_ras_reason", placeholder="e.g. Withheld due to AKI & hyperkalemia")
+            hm_ras_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_ras_reason", placeholder="e.g. Withheld due to AKI & hyperkalemia")
             
             entry_str = f"• {hm_ras_name} — [{hm_ras_stat}]" + (f" (Reason: {hm_ras_reason})" if hm_ras_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_ras_stat or "OFF" in hm_ras_stat:
+            if "WH" in hm_ras_stat or "OFF" in hm_ras_stat or "Ward Only" in hm_ras_stat:
                 withheld_home_meds.append((hm_ras_name, hm_ras_stat, hm_ras_reason))
-            else:
+            if "CONT" in hm_ras_stat or "REDUCE" in hm_ras_stat or "INCREASE" in hm_ras_stat:
                 continued_home_meds.append((hm_ras_name, hm_ras_stat, hm_ras_reason))
 
         # 2. CCB
@@ -1192,13 +1223,13 @@ with tab5:
             c_d, c_s = st.columns([2, 1])
             hm_ccb_name = c_d.text_input("Medication & Dose", value="Amlodipine 10mg OD", key="txt_hm_ccb_name")
             hm_ccb_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ccb_stat")
-            hm_ccb_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/ INCREASE (if applicable)", value="", key="txt_hm_ccb_reason", placeholder="e.g. Reduced due to pedal edema / hypotension")
+            hm_ccb_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_ccb_reason", placeholder="e.g. Reduced due to pedal edema / hypotension")
             
             entry_str = f"• {hm_ccb_name} — [{hm_ccb_stat}]" + (f" (Reason: {hm_ccb_reason})" if hm_ccb_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_ccb_stat or "OFF" in hm_ccb_stat:
+            if "WH" in hm_ccb_stat or "OFF" in hm_ccb_stat or "Ward Only" in hm_ccb_stat:
                 withheld_home_meds.append((hm_ccb_name, hm_ccb_stat, hm_ccb_reason))
-            else:
+            if "CONT" in hm_ccb_stat or "REDUCE" in hm_ccb_stat or "INCREASE" in hm_ccb_stat:
                 continued_home_meds.append((hm_ccb_name, hm_ccb_stat, hm_ccb_reason))
 
         # 3. Beta Blocker
@@ -1207,13 +1238,13 @@ with tab5:
             c_d, c_s = st.columns([2, 1])
             hm_bb_name = c_d.text_input("Medication & Dose", value="Bisoprolol 2.5mg OD", key="txt_hm_bb_name")
             hm_bb_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_bb_stat")
-            hm_bb_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/ INCREASE (if applicable)", value="", key="txt_hm_bb_reason", placeholder="e.g. Continued as baseline GDMT")
+            hm_bb_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_bb_reason", placeholder="e.g. Continued as baseline GDMT")
             
             entry_str = f"• {hm_bb_name} — [{hm_bb_stat}]" + (f" (Reason: {hm_bb_reason})" if hm_bb_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_bb_stat or "OFF" in hm_bb_stat:
+            if "WH" in hm_bb_stat or "OFF" in hm_bb_stat or "Ward Only" in hm_bb_stat:
                 withheld_home_meds.append((hm_bb_name, hm_bb_stat, hm_bb_reason))
-            else:
+            if "CONT" in hm_bb_stat or "REDUCE" in hm_bb_stat or "INCREASE" in hm_bb_stat:
                 continued_home_meds.append((hm_bb_name, hm_bb_stat, hm_bb_reason))
 
         # 4. Diuretics
@@ -1222,13 +1253,13 @@ with tab5:
             c_d, c_s = st.columns([2, 1])
             hm_diu_name = c_d.text_input("Medication & Dose", value="Frusemide 40mg OD", key="txt_hm_diu_name")
             hm_diu_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_diu_stat")
-            hm_diu_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/ INCREASE (if applicable)", value="", key="txt_hm_diu_reason", placeholder="e.g. Increased due to fluid overload")
+            hm_diu_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_diu_reason", placeholder="e.g. Increased due to fluid overload")
             
             entry_str = f"• {hm_diu_name} — [{hm_diu_stat}]" + (f" (Reason: {hm_diu_reason})" if hm_diu_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_diu_stat or "OFF" in hm_diu_stat:
+            if "WH" in hm_diu_stat or "OFF" in hm_diu_stat or "Ward Only" in hm_diu_stat:
                 withheld_home_meds.append((hm_diu_name, hm_diu_stat, hm_diu_reason))
-            else:
+            if "CONT" in hm_diu_stat or "REDUCE" in hm_diu_stat or "INCREASE" in hm_diu_stat:
                 continued_home_meds.append((hm_diu_name, hm_diu_stat, hm_diu_reason))
 
     with col_hm2:
@@ -1238,13 +1269,13 @@ with tab5:
             c_d, c_s = st.columns([2, 1])
             hm_dm_name = c_d.text_input("Medication & Dose", value="Metformin 500mg BD", key="txt_hm_dm_name")
             hm_dm_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_dm_stat")
-            hm_dm_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/ INCREASE (if applicable)", value="", key="txt_hm_dm_reason", placeholder="e.g. Discontinued due to eGFR <30")
+            hm_dm_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_dm_reason", placeholder="e.g. Discontinued due to eGFR <30")
             
             entry_str = f"• {hm_dm_name} — [{hm_dm_stat}]" + (f" (Reason: {hm_dm_reason})" if hm_dm_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_dm_stat or "OFF" in hm_dm_stat:
+            if "WH" in hm_dm_stat or "OFF" in hm_dm_stat or "Ward Only" in hm_dm_stat:
                 withheld_home_meds.append((hm_dm_name, hm_dm_stat, hm_dm_reason))
-            else:
+            if "CONT" in hm_dm_stat or "REDUCE" in hm_dm_stat or "INCREASE" in hm_dm_stat:
                 continued_home_meds.append((hm_dm_name, hm_dm_stat, hm_dm_reason))
 
         # 6. Insulin
@@ -1253,13 +1284,13 @@ with tab5:
             c_d, c_s = st.columns([2, 1])
             hm_ins_name = c_d.text_input("Medication & Dose", value="Insulin Mixtard 16u BD", key="txt_hm_ins_name")
             hm_ins_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ins_stat")
-            hm_ins_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/ INCREASE ( if applicable)", value="", key="txt_hm_ins_reason", placeholder="e.g. Dose adjusted according to sliding scale")
+            hm_ins_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_ins_reason", placeholder="e.g. Dose adjusted according to sliding scale")
             
             entry_str = f"• {hm_ins_name} — [{hm_ins_stat}]" + (f" (Reason: {hm_ins_reason})" if hm_ins_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_ins_stat or "OFF" in hm_ins_stat:
+            if "WH" in hm_ins_stat or "OFF" in hm_ins_stat or "Ward Only" in hm_ins_stat:
                 withheld_home_meds.append((hm_ins_name, hm_ins_stat, hm_ins_reason))
-            else:
+            if "CONT" in hm_ins_stat or "REDUCE" in hm_ins_stat or "INCREASE" in hm_ins_stat:
                 continued_home_meds.append((hm_ins_name, hm_ins_stat, hm_ins_reason))
 
         # 7. Antiplatelet
@@ -1268,13 +1299,13 @@ with tab5:
             c_d, c_s = st.columns([2, 1])
             hm_ap_name = c_d.text_input("Medication & Dose", value="Aspirin 100mg OD", key="txt_hm_ap_name")
             hm_ap_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ap_stat")
-            hm_ap_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/ INCREASE(if applicable)", value="", key="txt_hm_ap_reason", placeholder="e.g. Withheld due to active GI bleeding")
+            hm_ap_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_ap_reason", placeholder="e.g. Withheld due to active GI bleeding")
             
             entry_str = f"• {hm_ap_name} — [{hm_ap_stat}]" + (f" (Reason: {hm_ap_reason})" if hm_ap_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_ap_stat or "OFF" in hm_ap_stat:
+            if "WH" in hm_ap_stat or "OFF" in hm_ap_stat or "Ward Only" in hm_ap_stat:
                 withheld_home_meds.append((hm_ap_name, hm_ap_stat, hm_ap_reason))
-            else:
+            if "CONT" in hm_ap_stat or "REDUCE" in hm_ap_stat or "INCREASE" in hm_ap_stat:
                 continued_home_meds.append((hm_ap_name, hm_ap_stat, hm_ap_reason))
 
         # 8. Statin
@@ -1283,13 +1314,13 @@ with tab5:
             c_d, c_s = st.columns([2, 1])
             hm_statin_name = c_d.text_input("Medication & Dose", value="Atorvastatin 20mg ON", key="txt_hm_statin_name")
             hm_statin_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_statin_stat")
-            hm_statin_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/ INCREASE (if applicable)", value="", key="txt_hm_statin_reason", placeholder="e.g. Increased to Atorvastatin 40mg ON for ASCVD")
+            hm_statin_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_statin_reason", placeholder="e.g. Increased to Atorvastatin 40mg ON for ASCVD")
             
             entry_str = f"• {hm_statin_name} — [{hm_statin_stat}]" + (f" (Reason: {hm_statin_reason})" if hm_statin_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_statin_stat or "OFF" in hm_statin_stat:
+            if "WH" in hm_statin_stat or "OFF" in hm_statin_stat or "Ward Only" in hm_statin_stat:
                 withheld_home_meds.append((hm_statin_name, hm_statin_stat, hm_statin_reason))
-            else:
+            if "CONT" in hm_statin_stat or "REDUCE" in hm_statin_stat or "INCREASE" in hm_statin_stat:
                 continued_home_meds.append((hm_statin_name, hm_statin_stat, hm_statin_reason))
 
     # 9. Custom Home Meds
@@ -1298,13 +1329,13 @@ with tab5:
         c_d, c_s = st.columns([2, 1])
         hm_custom_name = c_d.text_input("Medication & Dose Details", value="", key="txt_hm_custom_name")
         hm_custom_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_custom_stat")
-        hm_custom_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD/INCREASE  (if applicable)", value="", key="txt_hm_custom_reason")
+        hm_custom_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_custom_reason")
         if hm_custom_name:
             entry_str = f"• {hm_custom_name} — [{hm_custom_stat}]" + (f" (Reason: {hm_custom_reason})" if hm_custom_reason else "")
             home_meds_list.append(entry_str)
-            if "WH" in hm_custom_stat or "OFF" in hm_custom_stat:
+            if "WH" in hm_custom_stat or "OFF" in hm_custom_stat or "Ward Only" in hm_custom_stat:
                 withheld_home_meds.append((hm_custom_name, hm_custom_stat, hm_custom_reason))
-            else:
+            if "CONT" in hm_custom_stat or "REDUCE" in hm_custom_stat or "INCREASE" in hm_custom_stat:
                 continued_home_meds.append((hm_custom_name, hm_custom_stat, hm_custom_reason))
 
     st.markdown("---")
@@ -1603,6 +1634,30 @@ with tab5:
 
 
 
+
+    # Live Medication Reconciliation Preview Box
+    st.markdown("---")
+    st.subheader("📋 Live Medication Reconciliation Preview")
+    st.caption("⚡ Live preview of how your home medications & discharge prescriptions will appear in your Discharge Summary & Referral Letter:")
+    
+    live_med_preview = "Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n"
+    if continued_home_meds:
+        for name, stat, reason in continued_home_meds:
+            r_str = f" (Reason: {reason})" if reason else ""
+            live_med_preview += f"• {name} — [{stat}]{r_str}\n"
+    else:
+        live_med_preview += "• Nil pre-admission home medications continued.\n"
+
+    live_med_preview += "\nPre-Admission Medications Withheld / Discontinued:\n"
+    if withheld_home_meds:
+        for name, stat, reason in withheld_home_meds:
+            r_str = f" (Reason: {reason})" if reason else ""
+            live_med_preview += f"• {name} — [{stat}]{r_str}\n"
+    else:
+        live_med_preview += "• Nil pre-admission home medications withheld or discontinued.\n"
+
+    st.info(live_med_preview)
+
 with tab6:
     st.header("6. Final Review & Export Options")
     st.subheader("AIM Rapid Review Clinic & Follow-Up Plan")
@@ -1636,6 +1691,7 @@ with tab6:
     if chk_so_cardiac_mon: so_summary_items.append("• Monitoring: Continuous Cardiac Telemetry")
     if chk_so_io: so_summary_items.append("• Nursing: Strict Input / Output (I/O) Charting")
     if chk_so_weight: so_summary_items.append("• Nursing: Daily Weight Monitoring")
+    if chk_so_fluid_res: so_summary_items.append(f"• Fluid Restriction: {so_fluid_res_amount}")
     if so_notes: so_summary_items.append(f"• Additional Orders/Remarks: {so_notes}")
     
     standing_orders_summary = "Standard Ward Care Orders (Individualised):\n" + "\n".join(so_summary_items) if so_summary_items else ""
