@@ -1900,7 +1900,6 @@ with tab6:
         ref_target_facility = st.text_input("Target Referral Facility / Clinic", value="Klinik Kesihatan / Hospital Cluster", key="txt_ref_facility")
         ref_target_dept = st.text_input("Receiving Department / Specialist", value="Cardiology / Nephrology / General Medicine", key="txt_ref_dept")
     with col_ref2:
-        ref_urgency = st.selectbox("Urgency Level", ["Routine (Within 2–4 weeks)", "Semi-Urgent (Within 1 week)", "Urgent / Immediate Transfer"], key="sel_ref_urgency")
         ref_reason = st.text_area("Primary Reason for Referral & Clinical Question", value="For continuation of clinical care, optimization of guideline-directed medical therapy, and monitoring of renal function.", key="txt_ref_reason")
 
     referral_text = (
