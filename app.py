@@ -1,5 +1,43 @@
 import streamlit as st
 import io
+import json
+import hashlib
+import base64
+import os
+import time
+
+def _encrypt_draft_data(data_dict, password):
+    json_bytes = json.dumps(data_dict).encode('utf-8')
+    salt = os.urandom(16)
+    key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 10000, 32)
+    keystream = bytearray()
+    counter = 0
+    while len(keystream) < len(json_bytes):
+        h = hashlib.sha256(key + counter.to_bytes(4, 'big')).digest()
+        keystream.extend(h)
+        counter += 1
+    encrypted_bytes = bytes([b ^ k for b, k in zip(json_bytes, keystream)])
+    return {
+        'encrypted': True,
+        'salt': base64.b64encode(salt).decode('utf-8'),
+        'ciphertext': base64.b64encode(encrypted_bytes).decode('utf-8')
+    }
+
+def _decrypt_draft_data(payload, password):
+    if not isinstance(payload, dict) or not payload.get('encrypted'):
+        return payload
+    salt = base64.b64decode(payload['salt'])
+    ciphertext = base64.b64decode(payload['ciphertext'])
+    key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 10000, 32)
+    keystream = bytearray()
+    counter = 0
+    while len(keystream) < len(ciphertext):
+        h = hashlib.sha256(key + counter.to_bytes(4, 'big')).digest()
+        keystream.extend(h)
+        counter += 1
+    decrypted_bytes = bytes([b ^ k for b, k in zip(ciphertext, keystream)])
+    return json.loads(decrypted_bytes.decode('utf-8'))
+
 
 try:
     import pandas as pd
@@ -49,6 +87,174 @@ st.set_page_config(
 
 def _reset_all_session_state():
     st.session_state.clear()
+
+# --- Ward Access Passcode & Security Lock ---
+if "ward_passcode" not in st.session_state:
+    st.session_state["ward_passcode"] = "AIM2026"
+
+if "authenticated" not in st.session_state:
+    st.session_state["authenticated"] = False
+
+if "last_activity_time" not in st.session_state:
+    st.session_state["last_activity_time"] = time.time()
+
+if "timeout_mins" not in st.session_state:
+    st.session_state["timeout_mins"] = 15
+
+# Check Automatic Session Timeout
+now_time = time.time()
+if st.session_state.get("authenticated", False):
+    timeout_val = st.session_state.get("timeout_mins", 15)
+    if timeout_val > 0:
+        elapsed_sec = now_time - st.session_state.get("last_activity_time", now_time)
+        if elapsed_sec > (timeout_val * 60):
+            st.session_state["authenticated"] = False
+            st.session_state["timed_out"] = True
+            st.session_state["timeout_elapsed_mins"] = int(elapsed_sec / 60)
+        else:
+            st.session_state["last_activity_time"] = now_time
+
+# Sidebar Security Panel
+with st.sidebar:
+    st.markdown("### 🔒 Ward Security Controls")
+    if st.session_state["authenticated"]:
+        st.success("🟢 Status: Portal Unlocked")
+        
+        # Timeout Setting Dropdown
+        timeout_options = {
+            "15 minutes (Default)": 15,
+            "5 minutes": 5,
+            "10 minutes": 10,
+            "30 minutes": 30,
+            "Disabled": 0
+        }
+        cur_mins = st.session_state.get("timeout_mins", 15)
+        default_idx = 0
+        opt_keys = list(timeout_options.keys())
+        for idx, key_name in enumerate(opt_keys):
+            if timeout_options[key_name] == cur_mins:
+                default_idx = idx
+                break
+        
+        sel_timeout_str = st.selectbox(
+            "⏱️ Auto-Lock Inactivity Timeout",
+            opt_keys,
+            index=default_idx,
+            key="sel_timeout_opt"
+        )
+        st.session_state["timeout_mins"] = timeout_options[sel_timeout_str]
+        
+        if st.button("🔒 Lock Portal / Log Out", use_container_width=True):
+            st.session_state["authenticated"] = False
+            st.rerun()
+            
+        st.markdown("---")
+        with st.expander("🔑 Change Ward Passcode"):
+            new_pass = st.text_input("New Passcode", type="password", key="txt_new_pass_val")
+            if st.button("Update Passcode", use_container_width=True):
+                if new_pass.strip():
+                    st.session_state["ward_passcode"] = new_pass.strip()
+                    st.success("Passcode updated successfully!")
+                else:
+                    st.error("Passcode cannot be blank.")
+    else:
+        st.warning("🔴 Status: Portal Locked")
+
+# Passcode Gate Check
+if not st.session_state.get("authenticated", False):
+    st.markdown("## 🔐 Ward Access Passcode Required")
+    
+    if st.session_state.get("timed_out", False):
+        st.warning(f"⏰ **Session Timed Out**: Portal was automatically locked after {st.session_state.get('timeout_elapsed_mins', 15)} minutes of inactivity to protect patient confidentiality. Enter passcode to resume.")
+    else:
+        st.info("🏥 **AIM Discharge & Referral Portal** — Access is restricted to authorized medical officers. Please enter the Ward Access Passcode below to unlock patient records.")
+    
+    col_l1, col_l2 = st.columns([2, 1])
+    with col_l1:
+        input_pass = st.text_input("Enter Ward Access Passcode", type="password", key="txt_ward_pass_entry")
+    with col_l2:
+        st.write("")
+        st.write("")
+        if st.button("🔓 Unlock Portal", use_container_width=True):
+            if input_pass == st.session_state.get("ward_passcode", "AIM2026"):
+                st.session_state["authenticated"] = True
+                st.session_state["timed_out"] = False
+                st.session_state["last_activity_time"] = time.time()
+                st.success("Access Granted! Loading portal...")
+                st.rerun()
+            else:
+                st.error("❌ Incorrect Passcode. (Default Passcode: AIM2026)")
+    st.caption("💡 *Default Passcode: **AIM2026** (Can be customized in the Ward Security Controls sidebar).*")
+    st.stop()
+
+# --- Save / Load Session Draft Expander ---
+with st.expander("💾 Save / Load Session Draft (Backup Your Work)", expanded=False):
+    col_s1, col_s2 = st.columns(2)
+    with col_s1:
+        st.markdown("**1. Save Draft (Export JSON file)**")
+        st.caption("Download an instant backup file to resume work anytime.")
+        
+        save_draft_pass = st.text_input(
+            "Set Draft Encryption Password (Optional)",
+            type="password",
+            key="txt_save_draft_passcode",
+            help="If entered, patient data inside the JSON draft will be encrypted with a SHA-256 PBKDF2 cipher."
+        )
+        
+        draft_dict = {}
+        for k, v in st.session_state.items():
+            if k in ["authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_save_draft_passcode", "txt_load_draft_passcode", "last_activity_time", "timeout_mins", "timed_out", "timeout_elapsed_mins", "sel_timeout_opt"]:
+                continue
+            if isinstance(v, (str, int, float, bool, list, dict)):
+                draft_dict[k] = v
+            elif hasattr(v, 'strftime'):
+                draft_dict[k] = v.strftime('%Y-%m-%d')
+                
+        if save_draft_pass.strip():
+            encrypted_payload = _encrypt_draft_data(draft_dict, save_draft_pass.strip())
+            draft_json_bytes = json.dumps(encrypted_payload, indent=2).encode('utf-8')
+            st.caption("🔒 **Status**: Password-Protected Encrypted Draft Ready")
+        else:
+            draft_json_bytes = json.dumps(draft_dict, indent=2).encode('utf-8')
+            st.caption("📄 **Status**: Standard Draft Ready")
+            
+        rn_val = st.session_state.get('rn_mrn', 'Draft')
+        st.download_button(
+            label="💾 Download Current Draft (.json)",
+            data=draft_json_bytes,
+            file_name=f"AIM_Draft_{rn_val if rn_val else 'Patient'}.json",
+            mime="application/json",
+            use_container_width=True
+        )
+        
+    with col_s2:
+        st.markdown("**2. Restore Saved Draft (.json)**")
+        st.caption("Upload your previously saved JSON draft file.")
+        uploaded_draft = st.file_uploader("Select .json draft file", type=["json"], key="upl_draft_file")
+        
+        if uploaded_draft is not None:
+            try:
+                raw_payload = json.load(uploaded_draft)
+                if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
+                    st.info("🔒 **This draft is password-protected.** Please enter the password used when saving.")
+                    load_draft_pass = st.text_input("Enter Draft Decryption Password", type="password", key="txt_load_draft_passcode")
+                    if st.button("🔓 Decrypt & Apply Draft to Form", use_container_width=True):
+                        try:
+                            decrypted_data = _decrypt_draft_data(raw_payload, load_draft_pass.strip())
+                            for k, v in decrypted_data.items():
+                                st.session_state[k] = v
+                            st.success("Draft decrypted and loaded successfully! Form updated.")
+                            st.rerun()
+                        except Exception as e:
+                            st.error("❌ Incorrect decryption password or corrupted file.")
+                else:
+                    if st.button("📂 Apply Loaded Draft to Form", use_container_width=True):
+                        for k, v in raw_payload.items():
+                            st.session_state[k] = v
+                        st.success("Draft loaded successfully! Form updated.")
+                        st.rerun()
+            except Exception as e:
+                st.error(f"Failed to parse draft file: {e}")
 
 col_title, col_reset = st.columns([3.5, 1])
 with col_title:
@@ -333,12 +539,19 @@ with tab3:
     col_int1, col_int2 = st.columns(2)
     with col_int1:
         int_o2 = st.text_input("Acute Oxygen Therapy Given", value="", key="txt_int_o2")
+        int_o2_remarks = st.text_input("O2 Therapy Remarks", value="", key="txt_int_o2_remarks", placeholder="e.g. Started in ED, weaned to RA in ward")
         int_fluid = st.text_input("Fluid Bolus", value="", key="txt_int_fluid")
+        int_fluid_remarks = st.text_input("Fluid Bolus Remarks", value="", key="txt_int_fluid_remarks", placeholder="e.g. 500ml ED + 500ml Ward")
         int_inotropes = st.text_input("Inotropes/Vasopressors (Acute)", value="", key="txt_int_inotropes")
+        int_inotropes_acute_remarks = st.text_input("Acute Inotropes Remarks", value="", key="txt_int_inotropes_acute_remarks", placeholder="e.g. Noradrenaline initiated in ED, stopped on Day 1")
 
     with col_int2:
-        int_scan_by = st.text_input("Admission Bedside Scan Performed By", value="", key="txt_int_scan_by")
-        int_scan_findings = st.text_area("Scan Findings", value="", key="txt_int_scan_findings")
+        int_scan_loc = st.selectbox("Bedside Scan Location / Setting", ["Bedside Scan in ED", "Bedside Scan in Ward", "Scans Done in Both ED & Ward", "Formal Radiology Ultrasound"], key="sel_int_scan_loc")
+        int_scan_by = st.text_input("Scan Performed By (Dr/Team)", value="", key="txt_int_scan_by")
+        ed_scan_findings = st.text_area("ED Bedside Scan Findings (if done in ED)", value="", key="txt_ed_scan_findings", placeholder="e.g. ED POCUS: Bilateral B-lines at lung bases, IVC 2.1cm non-collapsible")
+        ward_scan_findings = st.text_area("Ward Bedside / POCUS Scan Findings", value="", key="txt_ward_scan_findings", placeholder="e.g. Ward POCUS: Mild pericardial effusion, LVEF ~35%, no pleural effusion")
+        scan_remarks = st.text_input("Scan Remarks & Sonographer/Clinical Notes", value="", key="txt_scan_remarks")
+        int_scan_findings = f"Location: {int_scan_loc} | ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'} | Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'({scan_remarks})' if scan_remarks else ''}"
 
     st.subheader("Ward Clinical Progress & Hemodynamic Monitoring")
     col_prog1, col_prog2 = st.columns(2)
@@ -364,6 +577,32 @@ with tab3:
             key="txt_inotropes_remarks",
             placeholder="e.g. Max Noradrenaline 0.2 mcg/kg/min, weaned off 16/10/2026"
         )
+
+    st.subheader("Standing Orders & Ward Routine Care Protocols")
+    col_so1, col_so2 = st.columns(2)
+    with col_so1:
+        chk_so_vte = st.checkbox("VTE / DVT Prophylaxis Order", key="chk_so_vte")
+        so_vte_detail = ""
+        if chk_so_vte:
+            so_vte_detail = st.selectbox("VTE Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
+            
+        chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", key="chk_so_io")
+        
+        chk_so_fluid_res = st.checkbox("Fluid Restriction Protocol", key="chk_so_fluid_res")
+        so_fluid_res_amount = ""
+        if chk_so_fluid_res:
+            so_fluid_res_amount = st.selectbox("Daily Fluid Limit", ["1.0 L/day", "1.2 L/day", "1.5 L/day", "2.0 L/day"], key="sel_so_fluid_res_amount")
+
+    with col_so2:
+        chk_so_salt = st.checkbox("Low Salt / Cardiac Diet Protocol", key="chk_so_salt")
+        chk_so_weight = st.checkbox("Daily Weight Monitoring Protocol", key="chk_so_weight")
+        
+        chk_so_cbg = st.checkbox("Capillary Blood Glucose (CBG) Monitoring", key="chk_so_cbg")
+        so_cbg_freq = ""
+        if chk_so_cbg:
+            so_cbg_freq = st.selectbox("CBG Frequency", ["QID (AC & ON)", "TDS (Pre-meals)", "BD (AC)", "PRN / Symptomatic", "Sliding Scale Insulin Protocol"], key="sel_so_cbg_freq")
+
+    so_notes = st.text_input("Additional Standing Orders / Nursing Care Remarks", value="", key="txt_so_notes", placeholder="e.g. Target SBP 110-130 mmHg, SpO2 92-96%, call HO if urine <30ml/hr")
 
     st.subheader("Inpatient Medications & Treatment")
     st.caption("⚡ Select inpatient medications administered. Configure Dose, Frequency, Date Start, and Date Complete to dynamically compile into a summary box to expedite discharges!")
@@ -894,7 +1133,73 @@ with tab4:
 
     st.markdown("---")
 with tab5:
-    st.header("5. Discharge Medication Regimen & Steroid Regimen")
+    st.header("5. Discharge Medication Regimen & Medication Reconciliation")
+
+    st.subheader("💊 Pre-Admission / Home Medications Reconciliation")
+    st.caption("Record patient's home medications prior to admission and specify their status: **CONT** (Continued), **WH** (Withheld), or **OFF** (Discontinued).")
+
+    home_meds_list = []
+    col_hm1, col_hm2 = st.columns(2)
+    with col_hm1:
+        chk_hm_ras = st.checkbox("ACEi / ARB / ARNI (e.g. Perindopril / Sacubitril)", key="chk_hm_ras")
+        if chk_hm_ras:
+            c_d, c_s = st.columns([2, 1])
+            hm_ras_name = c_d.text_input("Medication & Dose", value="Perindopril 4mg OD", key="txt_hm_ras_name")
+            hm_ras_stat = c_s.selectbox("Status", ["WH (Withheld)", "CONT (Continued)", "OFF (Discontinued)"], key="sel_hm_ras_stat")
+            home_meds_list.append(f"• {hm_ras_name} — [{hm_ras_stat}]")
+
+        chk_hm_ccb = st.checkbox("CCB (e.g. Amlodipine / Nifedipine)", key="chk_hm_ccb")
+        if chk_hm_ccb:
+            c_d, c_s = st.columns([2, 1])
+            hm_ccb_name = c_d.text_input("Medication & Dose", value="Amlodipine 10mg OD", key="txt_hm_ccb_name")
+            hm_ccb_stat = c_s.selectbox("Status", ["WH (Withheld)", "CONT (Continued)", "OFF (Discontinued)"], key="sel_hm_ccb_stat")
+            home_meds_list.append(f"• {hm_ccb_name} — [{hm_ccb_stat}]")
+
+        chk_hm_bb = st.checkbox("Beta Blocker (e.g. Bisoprolol / Carvedilol)", key="chk_hm_bb")
+        if chk_hm_bb:
+            c_d, c_s = st.columns([2, 1])
+            hm_bb_name = c_d.text_input("Medication & Dose", value="Bisoprolol 2.5mg OD", key="txt_hm_bb_name")
+            hm_bb_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_bb_stat")
+            home_meds_list.append(f"• {hm_bb_name} — [{hm_bb_stat}]")
+
+        chk_hm_diuretic = st.checkbox("Diuretics (e.g. Frusemide / Spiro)", key="chk_hm_diuretic")
+        if chk_hm_diuretic:
+            c_d, c_s = st.columns([2, 1])
+            hm_diu_name = c_d.text_input("Medication & Dose", value="Frusemide 40mg OD", key="txt_hm_diu_name")
+            hm_diu_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_diu_stat")
+            home_meds_list.append(f"• {hm_diu_name} — [{hm_diu_stat}]")
+
+    with col_hm2:
+        chk_hm_dm = st.checkbox("Oral Anti-Diabetics (Metformin / Gliclazide / SGLT2i)", key="chk_hm_dm")
+        if chk_hm_dm:
+            c_d, c_s = st.columns([2, 1])
+            hm_dm_name = c_d.text_input("Medication & Dose", value="Metformin 500mg BD", key="txt_hm_dm_name")
+            hm_dm_stat = c_s.selectbox("Status", ["WH (Withheld)", "CONT (Continued)", "OFF (Discontinued)"], key="sel_hm_dm_stat")
+            home_meds_list.append(f"• {hm_dm_name} — [{hm_dm_stat}]")
+
+        chk_hm_ins = st.checkbox("Subcutaneous Insulin", key="chk_hm_ins")
+        if chk_hm_ins:
+            c_d, c_s = st.columns([2, 1])
+            hm_ins_name = c_d.text_input("Regimen & Dose", value="Mixtard 30/70 16u BD", key="txt_hm_ins_name")
+            hm_ins_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_ins_stat")
+            home_meds_list.append(f"• {hm_ins_name} — [{hm_ins_stat}]")
+
+        chk_hm_antiplt = st.checkbox("Antiplatelets / Anticoagulants (Aspirin/Plavix/Warfarin/NOAC)", key="chk_hm_antiplt")
+        if chk_hm_antiplt:
+            c_d, c_s = st.columns([2, 1])
+            hm_ap_name = c_d.text_input("Medication & Dose", value="Aspirin 100mg OD", key="txt_hm_ap_name")
+            hm_ap_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_ap_stat")
+            home_meds_list.append(f"• {hm_ap_name} — [{hm_ap_stat}]")
+
+        chk_hm_statin = st.checkbox("Statin (Atorvastatin / Simvastatin)", key="chk_hm_statin")
+        if chk_hm_statin:
+            c_d, c_s = st.columns([2, 1])
+            hm_st_name = c_d.text_input("Medication & Dose", value="Atorvastatin 20mg ON", key="txt_hm_st_name")
+            hm_st_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_st_stat")
+            home_meds_list.append(f"• {hm_st_name} — [{hm_st_stat}]")
+
+    hm_custom = st.text_area("Other Home Medications & Reconciliation Remarks", value="", key="txt_hm_custom", placeholder="e.g. Inhaler Symbicort 2 puffs BD [CONT]; Amlodipine withheld in ED due to low BP.")
+
     st.caption("Check ONLY the medications prescribed at discharge.")
     st.subheader("Select Prescribed Discharge Medications")
     
@@ -1192,8 +1497,32 @@ with tab6:
     aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="Review symptoms, fluid balance, repeat renal profile & electrolyte monitoring.", key="txt_aim_clinic_plan")
     other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups (Nephro/Cardio/Resp)", value="", key="txt_other_clinic_plan")
     red_flags = st.text_area("Red Flag Warning Signs Provided to Patient", value="Severe dyspnea, chest discomfort, acute syncope, marked decrease in urine output, or sudden swelling.", key="txt_red_flags")
+    refer_back_criteria = st.text_area("Refer Back / Emergency Return Criteria (When to return to ED / clinic)", value="Recurrent or worsening shortness of breath at rest, acute chest pain/discomfort, high fever (>38°C), marked reduction in urine output (<500ml/day), acute giddiness/syncope, or severe pedal swelling.", key="txt_refer_back_criteria")
     mo_name1 = st.text_input("Medical Officer Name", value="", key="txt_mo1_name")
     mo_name2 = st.text_input("Medical Officer Incharged", value="", key="txt_mo2_name")
+
+    # Standing Orders Summary
+    standing_orders_summary = ""
+    so_items = []
+    if chk_so_vte: so_items.append(f"• VTE Prophylaxis: {so_vte_detail}")
+    if chk_so_io: so_items.append("• Strict Input / Output (I/O) Charting")
+    if chk_so_fluid_res: so_items.append(f"• Fluid Restriction: {so_fluid_res_amount}")
+    if chk_so_salt: so_items.append("• Low Salt / Cardiac Diet")
+    if chk_so_weight: so_items.append("• Daily Weight Monitoring")
+    if chk_so_cbg: so_items.append(f"• CBG Monitoring: {so_cbg_freq}")
+    if so_notes: so_items.append(f"• Standing Orders Remarks: {so_notes}")
+    if so_items:
+        standing_orders_summary = "Standing Orders & Ward Protocols:\n" + "\n".join(so_items) + "\n\n"
+
+    # Home Meds Reconciliation Summary
+    home_meds_summary = ""
+    if home_meds_list or hm_custom:
+        home_meds_summary = "[ PRE-ADMISSION HOME MEDS RECONCILIATION ]\n"
+        if home_meds_list:
+            home_meds_summary += "\n".join(home_meds_list) + "\n"
+        if hm_custom:
+            home_meds_summary += f"Remarks: {hm_custom}\n"
+        home_meds_summary += "\n"
 
     # Build Dynamic Plain Text Summary
     summary_text = (
@@ -1500,7 +1829,8 @@ with tab6:
         add_sec_heading("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]")
         p_prog = doc.add_paragraph()
         p_prog.add_run(f"Presentation: {presentation}\n")
-        p_prog.add_run(f"Interventions: O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}\n")
+        p_prog.add_run(f"Acute Interventions: O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n")
+        p_prog.add_run(f"Bedside Scans ({int_scan_loc} by {int_scan_by if int_scan_by else 'Team'}):\n• ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'}\n• Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'[{scan_remarks}]' if scan_remarks else ''}\n")
         p_prog.add_run(f"Ward Progress: Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}.\n\n")
         if inmed_list:
             p_prog.add_run("Inpatient Medications & Treatment Administered:\n").bold = True
@@ -1534,6 +1864,9 @@ with tab6:
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
 
+        if standing_orders_summary:
+            p_prog.add_run(f"\n{standing_orders_summary}")
+
         # Section 4: 5-Column Lab Table
         add_sec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
         
@@ -1566,8 +1899,10 @@ with tab6:
             t_labs.rows[row_idx].cells[5].text = v5
 
         # Section 5: Meds & Plan
-        add_sec_heading("[ 5. DISCHARGE MEDICATIONS & STEROID REGIMEN ]")
+        add_sec_heading("[ 5. DISCHARGE MEDICATIONS & RECONCILIATION ]")
         p_meds = doc.add_paragraph()
+        if home_meds_summary:
+            p_meds.add_run(f"{home_meds_summary}\n").bold = True
         m_count = 1
         if m_panto: p_meds.add_run(f"{m_count}. Pantoprazole: {val_panto}\n"); m_count += 1
         if m_caco3: p_meds.add_run(f"{m_count}. Calcium Carbonate: {val_caco3}\n"); m_count += 1
@@ -1600,7 +1935,7 @@ with tab6:
         p_plan = doc.add_paragraph()
         p_plan.add_run(f"• AIM Clinic Plan: {aim_clinic_plan}\n")
         p_plan.add_run(f"• Other Clinic Follow-ups: {other_clinic_plan}\n")
-        p_plan.add_run(f"• Red Flag Warnings: {red_flags}\n\n")
+        p_plan.add_run(f"• Red Flag Warnings: {red_flags}\n" + f"• Refer Back / Emergency Return Criteria: {refer_back_criteria}\n\n")
         p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
 
         target = io.BytesIO()
@@ -1743,7 +2078,7 @@ with tab6:
         story.append(Paragraph("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]", h_style))
         prog_text = (
             f"<b>Presentation:</b> {presentation}<br/>"
-            f"<b>Acute Interventions:</b> O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}<br/>"
+            f"<b>Acute Interventions:</b> O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}<br/><b>Bedside Scans ({int_scan_loc} by {int_scan_by if int_scan_by else 'Team'}):</b><br/>• ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'}<br/>• Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'[{scan_remarks}]' if scan_remarks else ''}<br/>"
             f"<b>Ward Progress:</b> Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}{f' [Remarks: {inotropes_remarks}]' if inotropes_remarks else ''}."
         )
         story.append(Paragraph(prog_text, body_style))
@@ -1756,6 +2091,8 @@ with tab6:
             f"• Maximum Ceiling Interventions: {ceiling_str}<br/>"
             f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}"
         )
+        if standing_orders_summary:
+            prog_text += f"<br/><b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>"
         t_resus = Table([[Paragraph(resus_box_text, body_style)]], colWidths=[530])
         t_resus.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#FFF2CC')),
@@ -1815,7 +2152,9 @@ with tab6:
         story.append(Spacer(1, 4))
 
         # Section 5: Medications
-        story.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & STEROID REGIMEN ]", h_style))
+        story.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & RECONCILIATION ]", h_style))
+        if home_meds_summary:
+            story.append(Paragraph(f"<b>{home_meds_summary.replace(chr(10), '<br/>')}</b>", body_style))
         med_lines = []
         m_count = 1
         if m_panto: med_lines.append(f"{m_count}. Pantoprazole: {val_panto}"); m_count += 1
@@ -1854,7 +2193,8 @@ with tab6:
         plan_text = (
             f"• <b>AIM Clinic Plan:</b> {aim_clinic_plan}<br/>"
             f"• <b>Other Clinic Follow-ups:</b> {other_clinic_plan}<br/>"
-            f"• <b>Red Flag Warnings:</b> {red_flags}<br/><br/>"
+            f"• <b>Red Flag Warnings:</b> {red_flags}<br/>"
+            f"• <b>Refer Back / Emergency Return Criteria:</b> {refer_back_criteria}<br/><br/>"
             f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
         )
         story.append(Paragraph(plan_text, body_style))
@@ -1900,6 +2240,7 @@ with tab6:
         ref_target_facility = st.text_input("Target Referral Facility / Clinic", value="Klinik Kesihatan / Hospital Cluster", key="txt_ref_facility")
         ref_target_dept = st.text_input("Receiving Department / Specialist", value="Cardiology / Nephrology / General Medicine", key="txt_ref_dept")
     with col_ref2:
+        ref_urgency = st.selectbox("Urgency Level", ["Routine (Within 2–4 weeks)", "Semi-Urgent (Within 1 week)", "Urgent / Immediate Transfer"], key="sel_ref_urgency")
         ref_reason = st.text_area("Primary Reason for Referral & Clinical Question", value="For continuation of clinical care, optimization of guideline-directed medical therapy, and monitoring of renal function.", key="txt_ref_reason")
 
     referral_text = (
@@ -1907,6 +2248,7 @@ with tab6:
         " CLINICAL CONSULTATION / REFERRAL LETTER\n"
         "================================================================================\n\n"
         f"To: {ref_target_dept} ({ref_target_facility})\n"
+        f"Urgency: {ref_urgency}\n"
         f"Date: {dis_date}\n\n"
         "[ PATIENT DETAILS ]\n"
         f"Name: {patient_name}    RN/MRN: {rn_mrn}\n"
@@ -1942,7 +2284,9 @@ with tab6:
     if c_dm: referral_text += f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}\n"
     if c_htn: referral_text += "• Hypertension\n"
 
-    referral_text += f"\n[ CURRENT DISCHARGE MEDICATIONS ]\n"
+    if home_meds_summary:
+        referral_text += f"\n{home_meds_summary}"
+    referral_text += f"[ CURRENT DISCHARGE MEDICATIONS ]\n"
     r_med_count = 1
     if m_panto: referral_text += f"{r_med_count}. Pantoprazole: {val_panto}\n"; r_med_count += 1
     if m_caco3: referral_text += f"{r_med_count}. Calcium Carbonate: {val_caco3}\n"; r_med_count += 1
@@ -2013,6 +2357,7 @@ with tab6:
         t_ref.alignment = WD_TABLE_ALIGNMENT.CENTER
         t_ref.rows[0].cells[0].text = f"Target Facility / Clinic: {ref_target_facility}"
         t_ref.rows[0].cells[1].text = f"Receiving Specialist: {ref_target_dept}"
+        t_ref.rows[1].cells[0].text = f"Urgency Level: {ref_urgency}"
         t_ref.rows[1].cells[1].text = f"Date of Referral: {dis_date}"
 
         p_reason = rdoc.add_paragraph()
@@ -2091,7 +2436,8 @@ with tab6:
         add_rsec_heading("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]")
         p_prog = rdoc.add_paragraph()
         p_prog.add_run(f"Presentation: {presentation}\n")
-        p_prog.add_run(f"Interventions: O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}\n")
+        p_prog.add_run(f"Acute Interventions: O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n")
+        p_prog.add_run(f"Bedside Scans ({int_scan_loc} by {int_scan_by if int_scan_by else 'Team'}):\n• ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'}\n• Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'[{scan_remarks}]' if scan_remarks else ''}\n")
         p_prog.add_run(f"Ward Progress: Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}{f' [Remarks: {inotropes_remarks}]' if inotropes_remarks else ''}.\n\n")
 
         # Resuscitation Box
@@ -2148,8 +2494,10 @@ with tab6:
             p_nolab.add_run("Nil active lab trend values recorded.").italic = True
 
         # Section 5: Medications
-        add_rsec_heading("[ 5. DISCHARGE MEDICATIONS & STEROID REGIMEN ]")
+        add_rsec_heading("[ 5. DISCHARGE MEDICATIONS & RECONCILIATION ]")
         p_meds = rdoc.add_paragraph()
+        if home_meds_summary:
+            p_meds.add_run(f"{home_meds_summary}\n").bold = True
         m_count = 1
         if m_panto: p_meds.add_run(f"{m_count}. Pantoprazole: {val_panto}\n"); m_count += 1
         if m_caco3: p_meds.add_run(f"{m_count}. Calcium Carbonate: {val_caco3}\n"); m_count += 1
@@ -2182,7 +2530,7 @@ with tab6:
         p_plan = rdoc.add_paragraph()
         p_plan.add_run(f"• AIM Clinic Plan: {aim_clinic_plan}\n")
         p_plan.add_run(f"• Other Clinic Follow-ups: {other_clinic_plan}\n")
-        p_plan.add_run(f"• Red Flag Warnings: {red_flags}\n\n")
+        p_plan.add_run(f"• Red Flag Warnings: {red_flags}\n" + f"• Refer Back / Emergency Return Criteria: {refer_back_criteria}\n\n")
         p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
 
         rtarget = io.BytesIO()
@@ -2248,7 +2596,7 @@ with tab6:
         rstory.append(Paragraph("[ REFERRAL RECIPIENT & CLINICAL OBJECTIVE ]", h_style))
         ref_meta_rows = [
             [Paragraph(f"<b>Target Facility:</b> {ref_target_facility}", table_text), Paragraph(f"<b>Receiving Specialist:</b> {ref_target_dept}", table_text)],
-            [Paragraph(f"<b>Date of Referral:</b> {dis_date}", table_text)]
+            [Paragraph(f"<b>Urgency Level:</b> {ref_urgency}", table_text), Paragraph(f"<b>Date of Referral:</b> {dis_date}", table_text)]
         ]
         t_ref_pdf = Table(ref_meta_rows, colWidths=[265, 265])
         t_ref_pdf.setStyle(TableStyle([
@@ -2341,7 +2689,7 @@ with tab6:
         rstory.append(Paragraph("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]", h_style))
         prog_text = (
             f"<b>Presentation:</b> {presentation}<br/>"
-            f"<b>Acute Interventions:</b> O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}<br/>"
+            f"<b>Acute Interventions:</b> O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}<br/><b>Bedside Scans ({int_scan_loc} by {int_scan_by if int_scan_by else 'Team'}):</b><br/>• ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'}<br/>• Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'[{scan_remarks}]' if scan_remarks else ''}<br/>"
             f"<b>Ward Progress:</b> Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}{f' [Remarks: {inotropes_remarks}]' if inotropes_remarks else ''}."
         )
         rstory.append(Paragraph(prog_text, body_style))
@@ -2354,6 +2702,8 @@ with tab6:
             f"• Maximum Ceiling Interventions: {ceiling_str}<br/>"
             f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}"
         )
+        if standing_orders_summary:
+            prog_text += f"<br/><b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>"
         t_resus = Table([[Paragraph(resus_box_text, body_style)]], colWidths=[530])
         t_resus.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#FFF2CC')),
@@ -2407,7 +2757,9 @@ with tab6:
         rstory.append(Spacer(1, 4))
 
         # Section 5: Medications
-        rstory.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & STEROID REGIMEN ]", h_style))
+        rstory.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & RECONCILIATION ]", h_style))
+        if home_meds_summary:
+            story.append(Paragraph(f"<b>{home_meds_summary.replace(chr(10), '<br/>')}</b>", body_style))
         med_lines = []
         m_count = 1
         if m_panto: med_lines.append(f"{m_count}. Pantoprazole: {val_panto}"); m_count += 1
@@ -2446,7 +2798,8 @@ with tab6:
         plan_text = (
             f"• <b>AIM Clinic Plan:</b> {aim_clinic_plan}<br/>"
             f"• <b>Other Clinic Follow-ups:</b> {other_clinic_plan}<br/>"
-            f"• <b>Red Flag Warnings:</b> {red_flags}<br/><br/>"
+            f"• <b>Red Flag Warnings:</b> {red_flags}<br/>"
+            f"• <b>Refer Back / Emergency Return Criteria:</b> {refer_back_criteria}<br/><br/>"
             f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
         )
         rstory.append(Paragraph(plan_text, body_style))
