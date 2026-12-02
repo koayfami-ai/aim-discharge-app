@@ -787,7 +787,7 @@ with tab3:
 
       
         # 14. Nebuliser Salbutamol
-        chk_salb = st.checkbox("Nebuliser Salbutamol / Combivent", key="chk_in_salb")
+        chk_salb = st.checkbox("Nebuliser Salbutamol", key="chk_in_salb")
         if chk_salb:
             c_f = st.selectbox("Freq", [" hrly", "2 hrly", "4 hrly", "PRN", "STAT"], key="sel_in_salb_f")
             c_s, c_c = st.columns(2)
