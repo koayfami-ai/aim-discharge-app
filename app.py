@@ -47,15 +47,16 @@ st.set_page_config(
     layout="wide"
 )
 
+def _reset_all_session_state():
+    st.session_state.clear()
+
 col_title, col_reset = st.columns([3.5, 1])
 with col_title:
-    st.title("🏥 Acute Internal Medicine — Rapid Review Clinic Discharge Summary")
+    st.title("🏥 Acute Internal Medicine — Discharge & Referral Portal")
     st.caption("Customized for AIM patients & Rapid Review Clinic | Fast, Structured & HIPAA/PDPA Offline Ready")
 with col_reset:
     st.write("")
-    if st.button("🧹 Clear All / Reset Form", use_container_width=True):
-        st.session_state.clear()
-        st.rerun()
+    st.button("🧹 Clear All / Reset Form", on_click=_reset_all_session_state, use_container_width=True)
 
 # Tabs for input
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
@@ -1850,6 +1851,281 @@ with tab6:
                 label="📑 Download Formatted PDF Document (.pdf)",
                 data=pdf_bytes,
                 file_name=f"AIM_Discharge_{rn_mrn if rn_mrn else 'Draft'}.pdf",
+                mime="application/pdf",
+                use_container_width=True
+            )
+        else:
+            st.info("💡 **PDF Export Note**: Word (.docx) export is ready! To enable PDF downloads, add `reportlab` to your `requirements.txt` file in GitHub.")
+
+
+    st.markdown("---")
+    
+    # ---------------------------------------------------------
+    # SECTION B: CLINICAL REFERRAL LETTER EXPORTER
+    # ---------------------------------------------------------
+    st.subheader("✉️ Section B: Clinical Referral Letter Exporter")
+    st.caption("⚡ Generate a formal consultation/referral letter for outpatient clinics, KKs, or inter-hospital transfers.")
+    
+    col_ref1, col_ref2 = st.columns(2)
+    with col_ref1:
+        ref_target_facility = st.text_input("Target Referral Facility / Clinic", value="Klinik Kesihatan / Hospital Cluster", key="txt_ref_facility")
+        ref_target_dept = st.text_input("Receiving Department / Specialist", value="Cardiology / Nephrology / General Medicine", key="txt_ref_dept")
+    with col_ref2:
+        ref_urgency = st.selectbox("Urgency Level", ["Routine (Within 2–4 weeks)", "Semi-Urgent (Within 1 week)", "Urgent / Immediate Transfer"], key="sel_ref_urgency")
+        ref_reason = st.text_area("Primary Reason for Referral & Clinical Question", value="For continuation of clinical care, optimization of guideline-directed medical therapy, and monitoring of renal function.", key="txt_ref_reason")
+
+    referral_text = (
+        "================================================================================\n"
+        " CLINICAL CONSULTATION / REFERRAL LETTER\n"
+        "================================================================================\n\n"
+        f"To: {ref_target_dept} ({ref_target_facility})\n"
+        f"Urgency: {ref_urgency}\n"
+        f"Date: {dis_date}\n\n"
+        "[ PATIENT DETAILS ]\n"
+        f"Name: {patient_name}    RN/MRN: {rn_mrn}\n"
+        f"IC/Passport: {ic_passport}    Age/Sex: {age_sex}\n"
+        f"Contact: {contact_num}    Caretaker: {caretaker}\n\n"
+        "[ REASON FOR REFERRAL & CLINICAL QUESTION ]\n"
+        f"{ref_reason}\n\n"
+        "[ ACTIVE CLINICAL SUMMARY & COMORBIDITIES ]\n"
+    )
+    if p_ccf or p_apo or p_copd or p_bronch or p_ild or p_sepsis or p_poisoning or p_pneu or p_snake or p_acs or s_acs or p_pe or p_stroke_pri or p_withdrawal or p_seizure or other_primary:
+        referral_text += "Primary Issues:\n"
+        if p_ccf: referral_text += "• Decompensated Heart Failure\n"
+        if p_apo: referral_text += "• Acute Pulmonary Edema\n"
+        if p_copd: referral_text += "• Acute Exacerbation of COPD / Asthma\n"
+        if p_bronch: referral_text += f"• Bronchiectasis ({bronch_type}): {bronch_detail}\n"
+        if p_ild: referral_text += f"• Interstitial Lung Disease ({ild_type}): {ild_detail}\n"
+        if p_sepsis: referral_text += f"• Severe Sepsis: {sepsis_source}\n"
+        if p_pneu: referral_text += f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n"
+        if p_acs: referral_text += f"• ACS ({acs_type}) - TIMI: {acs_timi}\n"
+        if p_pe: referral_text += f"• Pulmonary Embolism ({pe_category})\n"
+        if p_stroke_pri: referral_text += f"• Acute Stroke ({stroke_type}): {stroke_subtype}\n"
+        if other_primary: referral_text += f"• Others: {other_primary}\n"
+    
+    referral_text += "\nComorbidities:\n"
+    if c_hf:
+        hf_str = f"• Heart Failure ({hf_stage})"
+        if hf_subtype: hf_str += f" [{hf_subtype}]"
+        if hf_detail: hf_str += f": {hf_detail}"
+        referral_text += f"{hf_str}\n"
+    if c_ckd_early: referral_text += f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}\n"
+    if c_esrf: referral_text += f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}\n"
+    if c_cad: referral_text += f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}\n"
+    if c_dm: referral_text += f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}\n"
+    if c_htn: referral_text += "• Hypertension\n"
+
+    referral_text += f"\n[ CURRENT DISCHARGE MEDICATIONS ]\n"
+    r_med_count = 1
+    if m_panto: referral_text += f"{r_med_count}. Pantoprazole: {val_panto}\n"; r_med_count += 1
+    if m_caco3: referral_text += f"{r_med_count}. Calcium Carbonate: {val_caco3}\n"; r_med_count += 1
+    if m_rocal: referral_text += f"{r_med_count}. Rocaltrol: {val_rocal}\n"; r_med_count += 1
+    if m_sglt2: referral_text += f"{r_med_count}. SGLT2i: {val_sglt2}\n"; r_med_count += 1
+    if m_spiro: referral_text += f"{r_med_count}. Spironolactone: {val_spiro}\n"; r_med_count += 1
+    if m_fruse: referral_text += f"{r_med_count}. Frusemide: {val_fruse}\n"; r_med_count += 1
+    if m_amlo: referral_text += f"{r_med_count}. Amlodipine: {val_amlo}\n"; r_med_count += 1
+    if m_glyprin: referral_text += f"{r_med_count}. Glyprin / Aspirin: {val_glyprin}\n"; r_med_count += 1
+    if m_atorva: referral_text += f"{r_med_count}. Atorvastatin: {val_atorva}\n"; r_med_count += 1
+    if m_biso: referral_text += f"{r_med_count}. Bisoprolol: {val_biso}\n"; r_med_count += 1
+    if m_perin: referral_text += f"{r_med_count}. Perindopril: {val_perin}\n"; r_med_count += 1
+    if m_arni: referral_text += f"{r_med_count}. ARNI: {val_arni}\n"; r_med_count += 1
+    if m_metformin: referral_text += f"{r_med_count}. Metformin: {val_metformin}\n"; r_med_count += 1
+    if m_gliclazide: referral_text += f"{r_med_count}. Gliclazide: {val_gliclazide}\n"; r_med_count += 1
+    if m_insulin: referral_text += f"{r_med_count}. Insulin: {val_insulin}\n"; r_med_count += 1
+    if med_custom: referral_text += f"Additional Meds: {med_custom}\n"
+
+    referral_text += (
+        f"\nThank you for your clinical review and co-management.\n\n"
+        f"Referring Doctor: {mo_name1} {f'(Team: {attending_dr})' if attending_dr else ''}\n"
+        f"Department: Acute Internal Medicine (AIM), Hospital Bukit Mertajam\n"
+        f"Signature: ______________________    Date: {dis_date}\n"
+    )
+
+    st.text_area("Plain Text Referral Letter (Copyable for EHR)", value=referral_text, height=300, key="txt_ref_letter_box")
+
+    def generate_referral_docx():
+        rdoc = docx.Document()
+        rsec = rdoc.sections[0]
+        rsec.top_margin = Inches(0.8)
+        rsec.bottom_margin = Inches(0.8)
+        rsec.left_margin = Inches(0.8)
+        rsec.right_margin = Inches(0.8)
+
+        rtitle = rdoc.add_paragraph()
+        rrun = rtitle.add_run("CLINICAL CONSULTATION / REFERRAL LETTER")
+        rrun.bold = True
+        rrun.font.size = Pt(14)
+        rrun.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
+        rtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+        rp1 = rdoc.add_paragraph()
+        rp1.add_run(f"To: {ref_target_dept} ({ref_target_facility})\n").bold = True
+        rp1.add_run(f"Urgency: {ref_urgency}    Date: {dis_date}\n\n")
+
+        rp1.add_run("PATIENT DETAILS:\n").bold = True
+        rp1.add_run(f"Name: {patient_name}    RN / MRN: {rn_mrn}\n")
+        rp1.add_run(f"IC / Passport: {ic_passport}    Age / Sex: {age_sex}\n")
+        rp1.add_run(f"Contact: {contact_num}    Caretaker: {caretaker}\n\n")
+
+        rp1.add_run("REASON FOR REFERRAL & CLINICAL QUESTION:\n").bold = True
+        rp1.add_run(f"{ref_reason}\n\n")
+
+        rp1.add_run("ACTIVE CLINICAL SUMMARY & COMORBIDITIES:\n").bold = True
+        if p_ccf: rp1.add_run("• Decompensated Heart Failure\n")
+        if p_apo: rp1.add_run("• Acute Pulmonary Edema\n")
+        if p_copd: rp1.add_run("• Acute Exacerbation of COPD / Asthma\n")
+        if p_pneu: rp1.add_run(f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n")
+        if p_acs: rp1.add_run(f"• ACS ({acs_type})\n")
+        if p_pe: rp1.add_run(f"• PE ({pe_category})\n")
+        if p_stroke_pri: rp1.add_run(f"• Stroke ({stroke_type})\n")
+        if c_hf:
+            hf_str = f"• Heart Failure ({hf_stage})"
+            if hf_subtype: hf_str += f" [{hf_subtype}]"
+            if hf_detail: hf_str += f": {hf_detail}"
+            rp1.add_run(f"{hf_str}\n")
+        if c_ckd_early: rp1.add_run(f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}\n")
+        if c_esrf: rp1.add_run(f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}\n")
+        if c_cad: rp1.add_run(f"• CAD / ASCVD: {cad_detail}\n")
+        if c_dm: rp1.add_run(f"• Diabetes Mellitus: {dm_detail}\n")
+        if c_htn: rp1.add_run("• Hypertension\n")
+
+        rp1.add_run("\nCURRENT DISCHARGE MEDICATIONS:\n").bold = True
+        if m_panto: rp1.add_run(f"• Pantoprazole: {val_panto}\n")
+        if m_caco3: rp1.add_run(f"• Calcium Carbonate: {val_caco3}\n")
+        if m_rocal: rp1.add_run(f"• Rocaltrol: {val_rocal}\n")
+        if m_sglt2: rp1.add_run(f"• SGLT2i: {val_sglt2}\n")
+        if m_spiro: rp1.add_run(f"• Spironolactone: {val_spiro}\n")
+        if m_fruse: rp1.add_run(f"• Frusemide: {val_fruse}\n")
+        if m_amlo: rp1.add_run(f"• Amlodipine: {val_amlo}\n")
+        if m_glyprin: rp1.add_run(f"• Glyprin / Aspirin: {val_glyprin}\n")
+        if m_atorva: rp1.add_run(f"• Atorvastatin: {val_atorva}\n")
+        if m_biso: rp1.add_run(f"• Bisoprolol: {val_biso}\n")
+        if m_perin: rp1.add_run(f"• Perindopril: {val_perin}\n")
+        if m_arni: rp1.add_run(f"• ARNI: {val_arni}\n")
+        if m_metformin: rp1.add_run(f"• Metformin: {val_metformin}\n")
+        if m_gliclazide: rp1.add_run(f"• Gliclazide: {val_gliclazide}\n")
+        if m_insulin: rp1.add_run(f"• Insulin: {val_insulin}\n")
+        if med_custom: rp1.add_run(f"• Additional Meds: {med_custom}\n")
+
+        rp1.add_run(f"\nThank you for your clinical review and co-management.\n\n")
+        rp1.add_run(f"Referring Doctor: {mo_name1} {f'(Team: {attending_dr})' if attending_dr else ''}\n")
+        rp1.add_run(f"Department: Acute Internal Medicine (AIM), Hospital Bukit Mertajam\n")
+        rp1.add_run(f"Signature: ______________________    Date: {dis_date}\n")
+
+        rbuf = io.BytesIO()
+        rdoc.save(rbuf)
+        return rbuf.getvalue()
+
+    def generate_referral_pdf():
+        if not globals().get("HAS_REPORTLAB", False):
+            return None
+        rbuf = io.BytesIO()
+        rdoc = SimpleDocTemplate(rbuf, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
+        styles = getSampleStyleSheet()
+
+        rtitle_style = ParagraphStyle(
+            'RefTitle', parent=styles['Heading1'], fontName='Helvetica-Bold', fontSize=13,
+            textColor=colors.HexColor('#1B365D'), alignment=1, spaceAfter=8
+        )
+        rh_style = ParagraphStyle(
+            'RefSecHead', parent=styles['Heading2'], fontName='Helvetica-Bold', fontSize=10,
+            textColor=colors.HexColor('#1B365D'), spaceBefore=8, spaceAfter=4
+        )
+        rbody_style = ParagraphStyle(
+            'RefBody', parent=styles['Normal'], fontName='Helvetica', fontSize=8.5, leading=11, spaceAfter=3
+        )
+
+        rstory = []
+        rstory.append(Paragraph("CLINICAL CONSULTATION / REFERRAL LETTER", rtitle_style))
+        rstory.append(Spacer(1, 6))
+
+        ref_meta = (
+            f"<b>To:</b> {ref_target_dept} ({ref_target_facility})<br/>"
+            f"<b>Urgency Level:</b> {ref_urgency} &nbsp;&nbsp;&nbsp;&nbsp; <b>Date:</b> {dis_date}<br/><br/>"
+            f"<b>[ PATIENT DEMOGRAPHICS ]</b><br/>"
+            f"<b>Name:</b> {patient_name} &nbsp;&nbsp;&nbsp;&nbsp; <b>RN / MRN:</b> {rn_mrn}<br/>"
+            f"<b>IC / Passport:</b> {ic_passport} &nbsp;&nbsp;&nbsp;&nbsp; <b>Age / Sex:</b> {age_sex}<br/>"
+            f"<b>Contact:</b> {contact_num} &nbsp;&nbsp;&nbsp;&nbsp; <b>Caretaker:</b> {caretaker}<br/>"
+        )
+        rstory.append(Paragraph(ref_meta, rbody_style))
+        rstory.append(Spacer(1, 6))
+
+        rstory.append(Paragraph("[ REASON FOR REFERRAL & CLINICAL QUESTION ]", rh_style))
+        rstory.append(Paragraph(f"{ref_reason}", rbody_style))
+        rstory.append(Spacer(1, 6))
+
+        rstory.append(Paragraph("[ ACTIVE CLINICAL SUMMARY & COMORBIDITIES ]", rh_style))
+        ref_summary_text = ""
+        if p_ccf: ref_summary_text += "• Decompensated Heart Failure<br/>"
+        if p_apo: ref_summary_text += "• Acute Pulmonary Edema<br/>"
+        if p_copd: ref_summary_text += "• Acute Exacerbation of COPD / Asthma<br/>"
+        if p_pneu: ref_summary_text += f"• Severe Pneumonia ({pneu_type}): {pneu_detail}<br/>"
+        if p_acs: ref_summary_text += f"• ACS ({acs_type})<br/>"
+        if p_pe: ref_summary_text += f"• PE ({pe_category})<br/>"
+        if p_stroke_pri: ref_summary_text += f"• Stroke ({stroke_type})<br/>"
+        if c_hf:
+            hf_str = f"• Heart Failure ({hf_stage})"
+            if hf_subtype: hf_str += f" [{hf_subtype}]"
+            if hf_detail: hf_str += f": {hf_detail}"
+            ref_summary_text += f"{hf_str}<br/>"
+        if c_ckd_early: ref_summary_text += f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}<br/>"
+        if c_esrf: ref_summary_text += f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}<br/>"
+        if c_cad: ref_summary_text += f"• CAD / ASCVD: {cad_detail}<br/>"
+        if c_dm: ref_summary_text += f"• Diabetes Mellitus: {dm_detail}<br/>"
+        if c_htn: ref_summary_text += "• Hypertension<br/>"
+        rstory.append(Paragraph(ref_summary_text if ref_summary_text else "Nil specific comorbidity selected.", rbody_style))
+        rstory.append(Spacer(1, 6))
+
+        rstory.append(Paragraph("[ CURRENT DISCHARGE MEDICATIONS ]", rh_style))
+        ref_meds_text = ""
+        if m_panto: ref_meds_text += f"• Pantoprazole: {val_panto}<br/>"
+        if m_caco3: ref_meds_text += f"• Calcium Carbonate: {val_caco3}<br/>"
+        if m_rocal: ref_meds_text += f"• Rocaltrol: {val_rocal}<br/>"
+        if m_sglt2: ref_meds_text += f"• SGLT2i: {val_sglt2}<br/>"
+        if m_spiro: ref_meds_text += f"• Spironolactone: {val_spiro}<br/>"
+        if m_fruse: ref_meds_text += f"• Frusemide: {val_fruse}<br/>"
+        if m_amlo: ref_meds_text += f"• Amlodipine: {val_amlo}<br/>"
+        if m_glyprin: ref_meds_text += f"• Glyprin / Aspirin: {val_glyprin}<br/>"
+        if m_atorva: ref_meds_text += f"• Atorvastatin: {val_atorva}<br/>"
+        if m_biso: ref_meds_text += f"• Bisoprolol: {val_biso}<br/>"
+        if m_perin: ref_meds_text += f"• Perindopril: {val_perin}<br/>"
+        if m_arni: ref_meds_text += f"• ARNI: {val_arni}<br/>"
+        if m_metformin: ref_meds_text += f"• Metformin: {val_metformin}<br/>"
+        if m_gliclazide: ref_meds_text += f"• Gliclazide: {val_gliclazide}<br/>"
+        if m_insulin: ref_meds_text += f"• Insulin: {val_insulin}<br/>"
+        if med_custom: ref_meds_text += f"• Additional Meds: {med_custom}<br/>"
+        rstory.append(Paragraph(ref_meds_text if ref_meds_text else "Nil discharge medications selected.", rbody_style))
+        rstory.append(Spacer(1, 10))
+
+        ref_signoff = (
+            f"Thank you for your clinical review and co-management.<br/><br/>"
+            f"<b>Referring Doctor:</b> {mo_name1} {f'(Team: {attending_dr})' if attending_dr else ''}<br/>"
+            f"<b>Department:</b> Acute Internal Medicine (AIM), Hospital Bukit Mertajam<br/>"
+            f"<b>Signature:</b> ______________________ &nbsp;&nbsp;&nbsp;&nbsp; <b>Date:</b> {dis_date}"
+        )
+        rstory.append(Paragraph(ref_signoff, rbody_style))
+
+        rdoc.build(rstory)
+        return rbuf.getvalue()
+
+    ref_docx_bytes = generate_referral_docx()
+    ref_pdf_bytes = generate_referral_pdf()
+
+    col_ref_down1, col_ref_down2 = st.columns(2)
+    with col_ref_down1:
+        st.download_button(
+            label="✉️ Download Formatted Referral Letter (.docx)",
+            data=ref_docx_bytes,
+            file_name=f"Referral_Letter_{rn_mrn if rn_mrn else 'Draft'}.docx",
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            use_container_width=True
+        )
+    with col_ref_down2:
+        if globals().get("HAS_REPORTLAB", False) and ref_pdf_bytes:
+            st.download_button(
+                label="✉️ Download Formatted Referral Letter (.pdf)",
+                data=ref_pdf_bytes,
+                file_name=f"Referral_Letter_{rn_mrn if rn_mrn else 'Draft'}.pdf",
                 mime="application/pdf",
                 use_container_width=True
             )
