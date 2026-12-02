@@ -534,21 +534,21 @@ with tab2:
 with tab3:
     st.header("3. Ward Clinical Progress, POCUS & Resuscitation Directives")
     
-    st.subheader("Main Presentation & ED / Primary Care Acute Interventions")
+    st.subheader("Main Presentation & Acute Interventions")
     presentation = st.text_area("Main Presentation & Associated Symptoms/Signs", value="", key="txt_presentation")
         
-    st.markdown("#### 🚑 Emergency Department (ED) / Primary Care Acute Interventions")
+    st.markdown("#### 🚑 Initial Acute Interventions")
     col_int1, col_int2 = st.columns(2)
     with col_int1:
-        int_o2 = st.text_input("Oxygen Therapy (ED / Pre-Ward)", value="", key="txt_int_o2")
+        int_o2 = st.text_input("Oxygen Therapy", value="", key="txt_int_o2")
         int_o2_remarks = st.text_input("Oxygen Therapy Remarks", value="", key="txt_int_o2_remarks", placeholder="e.g. Started on HFNC 60L 0.6 in ED, weaned to RA in ward")
-        int_fluid = st.text_input("Fluid Bolus & Maintenance (ED / Pre-Ward)", value="", key="txt_int_fluid")
+        int_fluid = st.text_input("Fluid Bolus & Maintenance", value="", key="txt_int_fluid")
         int_fluid_remarks = st.text_input("Fluid Bolus & Maintenance Remarks", value="", key="txt_int_fluid_remarks", placeholder="e.g. 500ml Normal Saline bolus + 500ml maintenance in ED")
-        int_inotropes = st.text_input("Inotropes / Vasopressors (ED / Pre-Ward)", value="", key="txt_int_inotropes")
+        int_inotropes = st.text_input("Inotropes / Vasopressors", value="", key="txt_int_inotropes")
         int_inotropes_acute_remarks = st.text_input("Inotropes / Vasopressors Remarks", value="", key="txt_int_inotropes_acute_remarks", placeholder="e.g. Noradrenaline initiated in ED, stopped on Day 1")
 
     with col_int2:
-        st.markdown("**ED / Primary Care Bedside Scan (POCUS)**")
+        st.markdown("**Bedside Scan (POCUS)**")
         ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Others"], key="sel_ed_pocus_by")
         txt_ed_pocus_by_custom = st.text_input("Specify Performer Name/Team (Optional)", value="", key="txt_ed_pocus_by_custom")
         ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
@@ -941,6 +941,15 @@ with tab3:
         resus_ab = st.checkbox("Ab (Antibiotics)", key="chk_resus_ab")
     
     resus_notes = st.text_area("Remarks/Family Discussion/Future Direction of Care", value="", key="txt_resus_notes")
+
+    ceiling_items = []
+    if resus_hfnc: ceiling_items.append("HFNC")
+    if resus_niv: ceiling_items.append("NIV")
+    if resus_hfmo: ceiling_items.append("HFM")
+    if resus_hd: ceiling_items.append("Acute Dialysis")
+    if resus_inotropes: ceiling_items.append("Vasopressors/Inotropes")
+    if resus_ab: ceiling_items.append("Antibiotics")
+    ceiling_str = ", ".join(ceiling_items) if ceiling_items else "Full Resuscitation / As per Resuscitation Code"
 
 
 with tab4:
@@ -1351,11 +1360,11 @@ with tab6:
     summary_text += (
         "\n[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]\n"
         f"Main Presentation: {presentation}\n"
-        f"Emergency Department (ED) / Primary Care Acute Interventions:\n"
+        f"Initial Acute Interventions:\n"
         f"• Oxygen: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''}\n"
         f"• Fluid Bolus: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''}\n"
         f"• Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n"
-        f"• ED / Pre-Ward POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n"
+        f"• Initial POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n"
         "Ward Clinical Progress:\n"
         f"• Highest Oxygen Modality in Ward: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n"
         f"• Oxygen Concentrator Needed at Discharge: {o2_conc_dis} {f'(Duration: {o2_conc_duration})' if o2_conc_duration else ''}\n"
@@ -1607,11 +1616,11 @@ with tab6:
         add_sec_heading("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]")
         p_prog = doc.add_paragraph()
         p_prog.add_run(f"Main Presentation: {presentation}\n")
-        p_prog.add_run("Emergency Department (ED) / Primary Care Acute Interventions:\n").bold = True
+        p_prog.add_run("Initial Acute Interventions:\n").bold = True
         p_prog.add_run(f"• Oxygen: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''}\n")
         p_prog.add_run(f"• Fluid Bolus: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''}\n")
         p_prog.add_run(f"• Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n")
-        p_prog.add_run(f"• ED / Pre-Ward POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n")
+        p_prog.add_run(f"• Initial POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n")
 
         p_prog.add_run("Ward Clinical Progress:\n").bold = True
         p_prog.add_run(f"• Highest Oxygen Modality: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n")
@@ -1882,8 +1891,8 @@ with tab6:
         story.append(Paragraph("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]", h_style))
         prog_text = (
             f"<b>Main Presentation:</b> {presentation}<br/>"
-            f"<b>ED / Primary Care Interventions:</b> O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}<br/>"
-            f"<b>ED / Pre-Ward POCUS (By {ed_pocus_performer}):</b> {ed_scan_findings if ed_scan_findings else 'N/A'}<br/>"
+            f"<b>Initial Acute Interventions:</b> O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}<br/>"
+            f"<b>Initial POCUS (By {ed_pocus_performer}):</b> {ed_scan_findings if ed_scan_findings else 'N/A'}<br/>"
             f"<b>Ward Progress:</b> Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Ward Inotropes: {inotropes_str}."
         )
         story.append(Paragraph(prog_text, body_style))
@@ -2208,11 +2217,11 @@ with tab6:
         add_rsec_heading("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]")
         p_prog = rdoc.add_paragraph()
         p_prog.add_run(f"Main Presentation: {presentation}\n")
-        p_prog.add_run("Emergency Department (ED) / Primary Care Acute Interventions:\n").bold = True
+        p_prog.add_run("Initial Acute Interventions:\n").bold = True
         p_prog.add_run(f"• Oxygen: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''}\n")
         p_prog.add_run(f"• Fluid Bolus: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''}\n")
         p_prog.add_run(f"• Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n")
-        p_prog.add_run(f"• ED / Pre-Ward POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n")
+        p_prog.add_run(f"• Initial POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n")
 
         p_prog.add_run("Ward Clinical Progress:\n").bold = True
         p_prog.add_run(f"• Highest Oxygen Modality: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n")
