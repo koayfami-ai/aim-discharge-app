@@ -1588,6 +1588,16 @@ with tab6:
     if inmed_custom:
         inpatient_regimen_text += f"\n• Other Inpatient Meds/Infusions: {inmed_custom}"
 
+    # Shared helpers
+    dial_info = f"Acute Dialysis: {dialysis_needed} " + (f"(Mode: {dialysis_mode}" + (f", Date: {dialysis_date}" if dialysis_date else "") + (f", Recovery: {renal_recovery}" if renal_recovery else "") + ")" if dialysis_needed == "Yes" else "") + "\n"
+
+    active_labs = []
+    for p_name, (p_n, p_u, v1, v2, v3, v4, v5) in lab_inputs.items():
+        if v1 or v2 or v3 or v4 or v5:
+            active_labs.append((p_name, p_n, p_u, v1, v2, v3, v4, v5))
+    num_rows = len(active_labs) + 1
+    headers = ["Parameter", date_adm_str, date_mid1_str, date_mid2_str, date_mid3_str, date_dis_str]
+
     # Build Dynamic Plain Text Summary
     summary_text = (
         "================================================================================\n"
