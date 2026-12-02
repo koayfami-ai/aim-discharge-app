@@ -1908,7 +1908,6 @@ with tab6:
         " CLINICAL CONSULTATION / REFERRAL LETTER\n"
         "================================================================================\n\n"
         f"To: {ref_target_dept} ({ref_target_facility})\n"
-        f"Urgency: {ref_urgency}\n"
         f"Date: {dis_date}\n\n"
         "[ PATIENT DETAILS ]\n"
         f"Name: {patient_name}    RN/MRN: {rn_mrn}\n"
