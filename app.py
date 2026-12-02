@@ -541,19 +541,19 @@ with tab3:
     col_int1, col_int2 = st.columns(2)
     with col_int1:
         int_o2 = st.text_input("Oxygen Therapy (ED / Pre-Ward)", value="", key="txt_int_o2")
-        int_o2_remarks = st.text_input("ED Oxygen Therapy Remarks", value="", key="txt_int_o2_remarks", placeholder="e.g. Started on HFNC 60L 0.6 in ED, weaned to RA in ward")
-        int_fluid = st.text_input("Fluid Bolus (ED / Pre-Ward)", value="", key="txt_int_fluid")
-        int_fluid_remarks = st.text_input("ED Fluid Bolus Remarks", value="", key="txt_int_fluid_remarks", placeholder="e.g. 500ml Normal Saline in ED")
+        int_o2_remarks = st.text_input("Oxygen Therapy Remarks", value="", key="txt_int_o2_remarks", placeholder="e.g. Started on HFNC 60L 0.6 in ED, weaned to RA in ward")
+        int_fluid = st.text_input("Fluid Bolus & Maintenance (ED / Pre-Ward)", value="", key="txt_int_fluid")
+        int_fluid_remarks = st.text_input("Fluid Bolus & Maintenance Remarks", value="", key="txt_int_fluid_remarks", placeholder="e.g. 500ml Normal Saline bolus + 500ml maintenance in ED")
         int_inotropes = st.text_input("Inotropes / Vasopressors (ED / Pre-Ward)", value="", key="txt_int_inotropes")
-        int_inotropes_acute_remarks = st.text_input("ED Inotropes Remarks", value="", key="txt_int_inotropes_acute_remarks", placeholder="e.g. Noradrenaline initiated in ED, stopped on Day 1")
+        int_inotropes_acute_remarks = st.text_input("Inotropes / Vasopressors Remarks", value="", key="txt_int_inotropes_acute_remarks", placeholder="e.g. Noradrenaline initiated in ED, stopped on Day 1")
 
     with col_int2:
         st.markdown("**ED / Primary Care Bedside Scan (POCUS)**")
-        ed_pocus_by = st.selectbox("POCUS Performed By (ED / Primary Care)", ["ED Team", "Med Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Other Doctor"], key="sel_ed_pocus_by")
+        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Others"], key="sel_ed_pocus_by")
         txt_ed_pocus_by_custom = st.text_input("Specify Performer Name/Team (Optional)", value="", key="txt_ed_pocus_by_custom")
         ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
         
-        ed_scan_findings = st.text_area("ED / Pre-Ward Bedside Scan Findings", value="", key="txt_ed_scan_findings", placeholder="e.g. Bilateral B-lines at lung bases, IVC 2.1cm non-collapsible, no pericardial effusion")
+        ed_scan_findings = st.text_area("Scan Findings", value="", key="txt_ed_scan_findings", placeholder="e.g. Bilateral B-lines at lung bases, IVC 2.1cm non-collapsible, no pericardial effusion")
 
     st.subheader("Ward Clinical Progress & Hemodynamic Monitoring")
     col_prog1, col_prog2 = st.columns(2)
@@ -1374,9 +1374,9 @@ with tab6:
         dt_str = f" [{proc_pleural_date}]" if proc_pleural_date else ""
         det_str = f": {proc_pleural_detail}" if proc_pleural_detail else ""
         proc_summary_lines.append(f"  - Pleural Aspiration / Drainage{dt_str}{det_str}")
-    if proc_ascites:
-        dt_str = f" [{proc_ascites_date}]" if proc_ascites_date else ""
-        det_str = f": {proc_ascites_detail}" if proc_ascites_detail else ""
+    if proc_ascitic:
+        dt_str = f" [{proc_ascitic_date}]" if proc_ascitic_date else ""
+        det_str = f": {proc_ascitic_detail}" if proc_ascitic_detail else ""
         proc_summary_lines.append(f"  - Paracentesis{dt_str}{det_str}")
     if proc_lp:
         dt_str = f" [{proc_lp_date}]" if proc_lp_date else ""
@@ -1882,7 +1882,7 @@ with tab6:
         story.append(Paragraph("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]", h_style))
         prog_text = (
             f"<b>Main Presentation:</b> {presentation}<br/>"
-            f"<b>ED / Primary Care Interventions:</b> O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}<br/>"
+            f"<b>ED / Primary Care Interventions:</b> O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}<br/>"
             f"<b>ED / Pre-Ward POCUS (By {ed_pocus_performer}):</b> {ed_scan_findings if ed_scan_findings else 'N/A'}<br/>"
             f"<b>Ward Progress:</b> Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Ward Inotropes: {inotropes_str}."
         )
