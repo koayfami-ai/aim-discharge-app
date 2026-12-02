@@ -2015,7 +2015,6 @@ with tab6:
         t_ref.alignment = WD_TABLE_ALIGNMENT.CENTER
         t_ref.rows[0].cells[0].text = f"Target Facility / Clinic: {ref_target_facility}"
         t_ref.rows[0].cells[1].text = f"Receiving Specialist: {ref_target_dept}"
-        t_ref.rows[1].cells[0].text = f"Urgency Level: {ref_urgency}"
         t_ref.rows[1].cells[1].text = f"Date of Referral: {dis_date}"
 
         p_reason = rdoc.add_paragraph()
@@ -2251,7 +2250,7 @@ with tab6:
         rstory.append(Paragraph("[ REFERRAL RECIPIENT & CLINICAL OBJECTIVE ]", h_style))
         ref_meta_rows = [
             [Paragraph(f"<b>Target Facility:</b> {ref_target_facility}", table_text), Paragraph(f"<b>Receiving Specialist:</b> {ref_target_dept}", table_text)],
-            [Paragraph(f"<b>Urgency Level:</b> {ref_urgency}", table_text), Paragraph(f"<b>Date of Referral:</b> {dis_date}", table_text)]
+            [Paragraph(f"<b>Date of Referral:</b> {dis_date}", table_text)]
         ]
         t_ref_pdf = Table(ref_meta_rows, colWidths=[265, 265])
         t_ref_pdf.setStyle(TableStyle([
