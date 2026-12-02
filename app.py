@@ -222,15 +222,47 @@ with tab2:
     st.subheader("Comorbidities")
     col_c1, col_c2 = st.columns(2)
     with col_c1:
-        c_ckd = st.checkbox("CKD / ESRF", key="chk_c_ckd")
-        ckd_stage = ""
-        if c_ckd:
-            ckd_stage = st.text_input("CKD Stage & Baseline Creatinine", value="", key="txt_ckd_stage")
-
-        c_hf = st.checkbox("HFrEF / HFpEF / HFimpEF", key="chk_c_hf")
+        # Heart Failure (4-Stage Classification)
+        c_hf = st.checkbox("Heart Failure", key="chk_c_hf")
+        hf_stage = ""
+        hf_subtype = ""
         hf_detail = ""
         if c_hf:
-            hf_detail = st.text_input("LVEF/Etiology/Echo", value="", key="txt_hf_detail")
+            c_h1, c_h2 = st.columns([1.2, 1])
+            with c_h1:
+                hf_stage = st.selectbox("HF Classification / Stage", ["At Risk HF", "Pre-HF", "Symptomatic HF", "Advanced HF"], key="sel_hf_stage")
+                if hf_stage in ["Symptomatic HF", "Advanced HF"]:
+                    hf_subtype = st.selectbox("EF Subtype", ["HFrEF (LVEF < 50%)", "HFpEF (LVEF > 50%)"], key="sel_hf_subtype")
+            with c_h2:
+                if hf_stage == "At Risk HF":
+                    hf_detail = st.text_input("Risk Factors / Notes", value="", key="txt_hf_detail_atrisk", placeholder="e.g. HTN, DM, ASCVD risk")
+                elif hf_stage == "Pre-HF":
+                    hf_detail = st.text_input("Echo / Structural / Biomarker Findings", value="", key="txt_hf_detail_pre", placeholder="e.g. LVH, Elevated NT-proBNP")
+                elif hf_stage == "Symptomatic HF":
+                    hf_detail = st.text_input("LVEF %, NYHA Class & Echo Details", value="", key="txt_hf_detail_symp", placeholder="e.g. LVEF 35%, NYHA Class III, Ischemic CM")
+                elif hf_stage == "Advanced HF":
+                    hf_detail = st.text_input("LVEF %, Inotrope / Advanced HF Details", value="", key="txt_hf_detail_adv", placeholder="e.g. LVEF 25%, Recurrent admissions, Inotrope dependent")
+
+        # Split CKD vs Advanced CKD / ESRF
+        c_ckd_early = st.checkbox("Chronic Kidney Disease (CKD Stage 1–4)", key="chk_c_ckd_early")
+        ckd_stage_sel = ""
+        ckd_baseline = ""
+        if c_ckd_early:
+            c_ck1, c_ck2 = st.columns([1.2, 1])
+            with c_ck1:
+                ckd_stage_sel = st.selectbox("CKD Stage", ["Stage 1 (eGFR ≥90)", "Stage 2 (eGFR 60–89)", "Stage 3a (eGFR 45–59)", "Stage 3b (eGFR 30–44)", "Stage 4 (Severe, eGFR 15–29)"], key="sel_ckd_stage_early")
+            with c_ck2:
+                ckd_baseline = st.text_input("Baseline Creatinine (umol/L) & Etiology", value="", key="txt_ckd_baseline", placeholder="e.g. Baseline Cr 160 umol/L, DKD")
+
+        c_esrf = st.checkbox("Advanced CKD / ESRF (Stage 5 / Dialysis-Dependent)", key="chk_c_esrf")
+        esrf_cat = ""
+        esrf_detail = ""
+        if c_esrf:
+            c_es1, c_es2 = st.columns([1.2, 1])
+            with c_es1:
+                esrf_cat = st.selectbox("Dialysis / Stage 5 Status", ["Stage 5 Non-Dialysis (eGFR <15)", "ESRF on Regular Hemodialysis (HD)", "ESRF on Peritoneal Dialysis (CAPD/APD)", "ESRF Conservative / Pre-dialysis"], key="sel_esrf_cat")
+            with c_es2:
+                esrf_detail = st.text_input("Baseline Creatinine, Schedule & Access", value="", key="txt_esrf_detail", placeholder="e.g. HD Mon/Wed/Fri, Right Arm AVF")
 
         c_cad = st.checkbox("Coronary Artery Disease", key="chk_c_cad")
         cad_detail = ""
@@ -303,6 +335,12 @@ with tab3:
             ["IV Noradrenaline", "IV Dobutamine", "IV Vasopressin", "IV Adrenaline", "IV Dopamine"],
             key="mult_inotropes_ward"
         )
+        inotropes_remarks = st.text_input(
+            "Inotropes / Vasopressors Remarks (Max Dose, Duration & Off Date)",
+            value="",
+            key="txt_inotropes_remarks",
+            placeholder="e.g. Max Noradrenaline 0.2 mcg/kg/min, weaned off 16/10/2026"
+        )
 
     st.subheader("Inpatient Medications & Treatment")
     st.caption("⚡ Select inpatient medications administered. Configure Dose, Frequency, Date Start, and Date Complete to dynamically compile into a summary box to expedite discharges!")
@@ -327,7 +365,7 @@ with tab3:
             inmed_list.append(f"• IV Unasyn {u_dose} {u_freq} [Started: {u_start if u_start else 'N/A'} | Completed: {u_comp if u_comp else 'N/A'}]")
 
         # 2. IV Augmentin
-        chk_aug = st.checkbox("IV Augmentin", key="chk_in_aug")
+        chk_aug = st.checkbox("IV Augmentin (Amoxicillin/Clavulanic Acid)", key="chk_in_aug")
         if chk_aug:
             c_d, c_f = st.columns(2)
             aug_dose = c_d.selectbox("Dose", ["1.2g"], key="sel_in_aug_d")
@@ -337,7 +375,7 @@ with tab3:
             aug_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_aug_c")
             aug_start = aug_s_dt.strftime("%d/%m/%Y") if aug_s_dt else ""
             aug_comp = aug_c_dt.strftime("%d/%m/%Y") if aug_c_dt else ""
-            inmed_list.append(f"• IV Augmentin {aug_dose} {aug_freq} [Started: {aug_start if aug_start else 'N/A'} | Completed: {aug_comp if aug_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Augmentin (Amoxicillin/Clavulanic Acid) {aug_dose} {aug_freq} [Started: {aug_start if aug_start else 'N/A'} | Completed: {aug_comp if aug_comp else 'N/A'}]")
 
         # 3. IV Meropenem
         chk_mero = st.checkbox("IV Meropenem", key="chk_in_mero")
@@ -392,7 +430,7 @@ with tab3:
             inmed_list.append(f"• Ceftriaxone {ceftri_dose} {ceftri_freq} [Started: {ceftri_start if ceftri_start else 'N/A'} | Completed: {ceftri_comp if ceftri_comp else 'N/A'}]")
 
         # 7. Fortum
-        chk_fortum = st.checkbox("Fortum (Ceftazidime)", key="chk_in_fortum")
+        chk_fortum = st.checkbox("IV Fortum (Ceftazidime)", key="chk_in_fortum")
         if chk_fortum:
             c_d, c_f = st.columns(2)
             fortum_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_fortum_d")
@@ -402,10 +440,10 @@ with tab3:
             fortum_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_fortum_c")
             fortum_start = fortum_s_dt.strftime("%d/%m/%Y") if fortum_s_dt else ""
             fortum_comp = fortum_c_dt.strftime("%d/%m/%Y") if fortum_c_dt else ""
-            inmed_list.append(f"• Fortum {fortum_dose} {fortum_freq} [Started: {fortum_start if fortum_start else 'N/A'} | Completed: {fortum_comp if fortum_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Fortum (Ceftazidime) {fortum_dose} {fortum_freq} [Started: {fortum_start if fortum_start else 'N/A'} | Completed: {fortum_comp if fortum_comp else 'N/A'}]")
 
         # 8. Cipro
-        chk_cipro = st.checkbox("Cipro (Ciprofloxacin)", key="chk_in_cipro")
+        chk_cipro = st.checkbox("IV Ciprofloxacin (Cipro)", key="chk_in_cipro")
         if chk_cipro:
             c_d, c_f = st.columns(2)
             cipro_dose = c_d.selectbox("Dose", ["400 mg"], key="sel_in_cipro_d")
@@ -415,7 +453,7 @@ with tab3:
             cipro_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cipro_c")
             cipro_start = cipro_s_dt.strftime("%d/%m/%Y") if cipro_s_dt else ""
             cipro_comp = cipro_c_dt.strftime("%d/%m/%Y") if cipro_c_dt else ""
-            inmed_list.append(f"• Cipro {cipro_dose} {cipro_freq} [Started: {cipro_start if cipro_start else 'N/A'} | Completed: {cipro_comp if cipro_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Ciprofloxacin (Cipro) {cipro_dose} {cipro_freq} [Started: {cipro_start if cipro_start else 'N/A'} | Completed: {cipro_comp if cipro_comp else 'N/A'}]")
 
     with ci_2:
         # 9. IV Clindamycin
@@ -432,7 +470,7 @@ with tab3:
             inmed_list.append(f"• IV Clindamycin {clinda_dose} {clinda_freq} [Started: {clinda_start if clinda_start else 'N/A'} | Completed: {clinda_comp if clinda_comp else 'N/A'}]")
 
         # 10. Acyclovir
-        chk_acyclo = st.checkbox("Acyclovir", key="chk_in_acyclo")
+        chk_acyclo = st.checkbox("IV Acyclovir", key="chk_in_acyclo")
         if chk_acyclo:
             c_d, c_f = st.columns(2)
             acyclo_dose = c_d.selectbox("Dose", ["500 mg"], key="sel_in_acyclo_d")
@@ -442,10 +480,10 @@ with tab3:
             acyclo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_acyclo_c")
             acyclo_start = acyclo_s_dt.strftime("%d/%m/%Y") if acyclo_s_dt else ""
             acyclo_comp = acyclo_c_dt.strftime("%d/%m/%Y") if acyclo_c_dt else ""
-            inmed_list.append(f"• Acyclovir {acyclo_dose} {acyclo_freq} [Started: {acyclo_start if acyclo_start else 'N/A'} | Completed: {acyclo_comp if acyclo_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Acyclovir {acyclo_dose} {acyclo_freq} [Started: {acyclo_start if acyclo_start else 'N/A'} | Completed: {acyclo_comp if acyclo_comp else 'N/A'}]")
 
         # 11. Hydrocortisone
-        chk_hcort = st.checkbox("Hydrocortisone", key="chk_in_hcort")
+        chk_hcort = st.checkbox("IV Hydrocortisone", key="chk_in_hcort")
         if chk_hcort:
             c_d, c_f = st.columns(2)
             hcort_dose = c_d.selectbox("Dose", ["50 mg", "100 mg"], key="sel_in_hcort_d")
@@ -455,10 +493,10 @@ with tab3:
             hcort_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_hcort_c")
             hcort_start = hcort_s_dt.strftime("%d/%m/%Y") if hcort_s_dt else ""
             hcort_comp = hcort_c_dt.strftime("%d/%m/%Y") if hcort_c_dt else ""
-            inmed_list.append(f"• Hydrocortisone {hcort_dose} {hcort_freq} [Started: {hcort_start if hcort_start else 'N/A'} | Completed: {hcort_comp if hcort_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Hydrocortisone {hcort_dose} {hcort_freq} [Started: {hcort_start if hcort_start else 'N/A'} | Completed: {hcort_comp if hcort_comp else 'N/A'}]")
 
         # 12. Dexa
-        chk_dexa_in = st.checkbox("Dexa (Dexamethasone)", key="chk_in_dexa")
+        chk_dexa_in = st.checkbox("IV Dexamethasone", key="chk_in_dexa")
         if chk_dexa_in:
             c_d, c_f = st.columns(2)
             dexain_dose = c_d.selectbox("Dose", ["2 mg", "4 mg", "6 mg", "8 mg"], key="sel_in_dexain_d")
@@ -468,7 +506,7 @@ with tab3:
             dexain_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_dexain_c")
             dexain_start = dexain_s_dt.strftime("%d/%m/%Y") if dexain_s_dt else ""
             dexain_comp = dexain_c_dt.strftime("%d/%m/%Y") if dexain_c_dt else ""
-            inmed_list.append(f"• Dexa {dexain_dose} {dexain_freq} [Started: {dexain_start if dexain_start else 'N/A'} | Completed: {dexain_comp if dexain_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Dexamethasone {dexain_dose} {dexain_freq} [Started: {dexain_start if dexain_start else 'N/A'} | Completed: {dexain_comp if dexain_comp else 'N/A'}]")
 
         # 13. IV Pantoprazole
         chk_panto_in = st.checkbox("IV Pantoprazole", key="chk_in_panto")
@@ -497,7 +535,7 @@ with tab3:
             inmed_list.append(f"• IV Azithromycin {azith_dose} OD ({azith_dur}) [Started: {azith_start if azith_start else 'N/A'} | Completed: {azith_comp if azith_comp else 'N/A'}]")
 
         # 15. Oral Tamiflu
-        chk_tami = st.checkbox("Oral Tamiflu", key="chk_in_tami")
+        chk_tami = st.checkbox("Oral Tamiflu (Oseltamivir)", key="chk_in_tami")
         if chk_tami:
             c_d, c_f = st.columns(2)
             tami_dose = c_d.selectbox("Dose", ["75 mg"], key="sel_in_tami_d")
@@ -507,7 +545,7 @@ with tab3:
             tami_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_tami_c")
             tami_start = tami_s_dt.strftime("%d/%m/%Y") if tami_s_dt else ""
             tami_comp = tami_c_dt.strftime("%d/%m/%Y") if tami_c_dt else ""
-            inmed_list.append(f"• Oral Tamiflu {tami_dose} {tami_freq} [Started: {tami_start if tami_start else 'N/A'} | Completed: {tami_comp if tami_comp else 'N/A'}]")
+            inmed_list.append(f"• Oral Tamiflu (Oseltamivir) {tami_dose} {tami_freq} [Started: {tami_start if tami_start else 'N/A'} | Completed: {tami_comp if tami_comp else 'N/A'}]")
 
     st.markdown("**Nebulization Therapies:**")
     cn1, cn2 = st.columns(2)
@@ -1185,8 +1223,13 @@ with tab6:
     if not has_sec: summary_text += "• Nil acute secondary problems.\n"
 
     summary_text += "\nComorbidities:\n"
-    if c_ckd: summary_text += f"• CKD Stage / Baseline: {ckd_stage if ckd_stage else 'Diagnosed'}\n"
-    if c_hf: summary_text += f"• Heart Failure: {hf_detail if hf_detail else 'HFrEF/HFpEF/HFimpEF'}\n"
+    if c_hf:
+        hf_str = f"• Heart Failure: {hf_stage}"
+        if hf_subtype: hf_str += f" — {hf_subtype}"
+        if hf_detail: hf_str += f" ({hf_detail})"
+        summary_text += f"{hf_str}\n"
+    if c_ckd_early: summary_text += f"• CKD: {ckd_stage_sel} ({ckd_baseline})\n" if ckd_baseline else f"• CKD: {ckd_stage_sel}\n"
+    if c_esrf: summary_text += f"• Advanced CKD / ESRF: {esrf_cat} ({esrf_detail})\n" if esrf_detail else f"• Advanced CKD / ESRF: {esrf_cat}\n"
     if c_cad: summary_text += f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}\n"
     if c_dm: summary_text += f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}\n"
     if c_htn: summary_text += "• Hypertension\n"
@@ -1197,7 +1240,9 @@ with tab6:
     if nyha_mets != "Not Specified": summary_text += f"• NYHA / METS Functional Capacity: {nyha_mets}\n"
     if func_notes: summary_text += f"• Functional / ADL Notes: {func_notes}\n"
 
-    inotropes_str = ", ".join(inotropes_ward) if inotropes_ward else "None"
+    inotropes_str = ", ".join(inotropes_ward) if inotropes_ward else "None / Not Required"
+    if inotropes_remarks:
+        inotropes_str += f" [Remarks: {inotropes_remarks}]"
 
     summary_text += (
         "\n[ 3. CLINICAL PROGRESS & RESUSCITATION DIRECTIVE ]\n"
@@ -1400,8 +1445,13 @@ with tab6:
         if s_arrhythmia: p_prob.add_run(f"• Cardiac Arrhythmia: {arrhythmia_detail if arrhythmia_detail else 'Diagnosed'}\n")
         if s_stroke: p_prob.add_run(f"• Stroke (Secondary){f': {s_stroke_detail}' if s_stroke_detail else ''}\n")
         if s_pe_sec: p_prob.add_run(f"• Pulmonary Embolism (Secondary){f': {s_pe_detail}' if s_pe_detail else ''}\n")
-        if c_ckd: p_prob.add_run(f"• CKD Stage / Baseline: {ckd_stage if ckd_stage else 'Diagnosed'}\n")
-        if c_hf: p_prob.add_run(f"• Heart Failure: {hf_detail if hf_detail else 'HFrEF/HFpEF/HFimpEF'}\n")
+        if c_hf:
+            hf_str = f"• Heart Failure: {hf_stage}"
+            if hf_subtype: hf_str += f" — {hf_subtype}"
+            if hf_detail: hf_str += f" ({hf_detail})"
+            p_prob.add_run(f"{hf_str}\n")
+        if c_ckd_early: p_prob.add_run(f"• CKD: {ckd_stage_sel} ({ckd_baseline})\n" if ckd_baseline else f"• CKD: {ckd_stage_sel}\n")
+        if c_esrf: p_prob.add_run(f"• Advanced CKD / ESRF: {esrf_cat} ({esrf_detail})\n" if esrf_detail else f"• Advanced CKD / ESRF: {esrf_cat}\n")
         if c_cad: p_prob.add_run(f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}\n")
         if c_dm: p_prob.add_run(f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}\n")
         if c_htn: p_prob.add_run("• Hypertension\n")
