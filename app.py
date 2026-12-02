@@ -13,10 +13,15 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 
-from reportlab.lib.pagesizes import A4
-from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+HAS_REPORTLAB = False
+try:
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib import colors
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    HAS_REPORTLAB = True
+except Exception:
+    HAS_REPORTLAB = False
 
 def _get_p_u(item):
     if isinstance(item, (list, tuple)):
@@ -1591,7 +1596,7 @@ with tab6:
         return target.getvalue()
 
     def generate_pdf():
-        if not HAS_REPORTLAB:
+        if not globals().get("HAS_REPORTLAB", False):
             return None
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=30, rightMargin=30, topMargin=30, bottomMargin=30)
@@ -1840,10 +1845,13 @@ with tab6:
             use_container_width=True
         )
     with col_down2:
-        st.download_button(
-            label="📑 Download Formatted PDF Document (.pdf)",
-            data=pdf_bytes,
-            file_name=f"AIM_Discharge_{rn_mrn if rn_mrn else 'Draft'}.pdf",
-            mime="application/pdf",
-            use_container_width=True
-        )
+        if globals().get("HAS_REPORTLAB", False) and pdf_bytes:
+            st.download_button(
+                label="📑 Download Formatted PDF Document (.pdf)",
+                data=pdf_bytes,
+                file_name=f"AIM_Discharge_{rn_mrn if rn_mrn else 'Draft'}.pdf",
+                mime="application/pdf",
+                use_container_width=True
+            )
+        else:
+            st.info("💡 **PDF Export Note**: Word (.docx) export is ready! To enable PDF downloads, add `reportlab` to your `requirements.txt` file in GitHub.")
