@@ -1,34 +1,34 @@
 import streamlit as st
-import docx
-from docx.shared import Inches, Pt, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.oxml import parse_xml
-from docx.oxml.ns import nsdecls
 import io
 
 try:
     import pandas as pd
 except ImportError:
     pd = None
+
 import docx
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
-import io
 
+def _get_p_u(item):
+    if isinstance(item, (list, tuple)):
+        p = str(item[0]) if len(item) > 0 else ''
+        u = str(item[1]) if len(item) > 1 else ''
+        return p, u
+    return str(item), ''
 
 def _unpack_lab_input(item):
     if not isinstance(item, (list, tuple)):
-        return "", "", "", "", "", "", ""
+        return '', '', '', '', '', '', ''
     if len(item) == 7:
         return str(item[0]), str(item[1]), str(item[2]), str(item[3]), str(item[4]), str(item[5]), str(item[6])
     elif len(item) == 5:
-        return "", "", str(item[0]), str(item[1]), str(item[2]), str(item[3]), str(item[4])
+        return '', '', str(item[0]), str(item[1]), str(item[2]), str(item[3]), str(item[4])
     else:
-        vals = [str(x) if x is not None else "" for x in item] + [""] * 7
+        vals = [str(x) if x is not None else '' for x in item] + [''] * 7
         return vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6]
 
 st.set_page_config(
@@ -318,7 +318,7 @@ with tab3:
         if chk_unasyn:
             c_d, c_f = st.columns(2)
             u_dose = c_d.selectbox("Dose", ["1.5g", "3g", "4.5g"], key="sel_in_unasyn_d")
-            u_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID", "4 hrly", "3 hr extended infusion", "4 hr extended infusion"], key="sel_in_unasyn_f")
+            u_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID", "4 hrly"], key="sel_in_unasyn_f")
             c_s, c_c = st.columns(2)
             u_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_unasyn_s")
             u_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_unasyn_c")
@@ -327,11 +327,11 @@ with tab3:
             inmed_list.append(f"• IV Unasyn {u_dose} {u_freq} [Started: {u_start if u_start else 'N/A'} | Completed: {u_comp if u_comp else 'N/A'}]")
 
         # 2. IV Augmentin
-        chk_aug = st.checkbox("IV Augmentin (Amoxycillin/Clavulanate)", key="chk_in_aug")
+        chk_aug = st.checkbox("IV Augmentin", key="chk_in_aug")
         if chk_aug:
             c_d, c_f = st.columns(2)
-            aug_dose = c_d.selectbox("Dose", ["600mg", "1.2g"], key="sel_in_aug_d")
-            aug_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_aug_f")
+            aug_dose = c_d.selectbox("Dose", ["1.2g"], key="sel_in_aug_d")
+            aug_freq = c_f.selectbox("Freq", ["BD", "TDS"], key="sel_in_aug_f")
             c_s, c_c = st.columns(2)
             aug_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_aug_s")
             aug_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_aug_c")
@@ -353,11 +353,11 @@ with tab3:
             inmed_list.append(f"• IV Meropenem {mero_dose} {mero_freq} [Started: {mero_start if mero_start else 'N/A'} | Completed: {mero_comp if mero_comp else 'N/A'}]")
 
         # 4. Tazosin
-        chk_tazo = st.checkbox("IV Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
+        chk_tazo = st.checkbox("Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
         if chk_tazo:
             c_d, c_f = st.columns(2)
             tazo_dose = c_d.selectbox("Dose", ["2.25g", "3.375g", "4.5g"], key="sel_in_tazo_d")
-            tazo_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID", "3 hr extended infusion", "4 extended infusion"], key="sel_in_tazo_f")
+            tazo_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_in_tazo_f")
             c_s, c_c = st.columns(2)
             tazo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_tazo_s")
             tazo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_tazo_c")
@@ -366,10 +366,10 @@ with tab3:
             inmed_list.append(f"• Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
 
         # 5. Cefepime
-        chk_cefep = st.checkbox("IV Cefepime", key="chk_in_cefep")
+        chk_cefep = st.checkbox("Cefepime", key="chk_in_cefep")
         if chk_cefep:
             c_d, c_f = st.columns(2)
-            cefep_dose = c_d.selectbox("Dose", ["500mg", "1g", "2g"], key="sel_in_cefep_d")
+            cefep_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_cefep_d")
             cefep_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_cefep_f")
             c_s, c_c = st.columns(2)
             cefep_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cefep_s")
@@ -379,11 +379,11 @@ with tab3:
             inmed_list.append(f"• Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
 
         # 6. Ceftriaxone
-        chk_ceftri = st.checkbox("IV Ceftriaxone", key="chk_in_ceftri")
+        chk_ceftri = st.checkbox("Ceftriaxone", key="chk_in_ceftri")
         if chk_ceftri:
             c_d, c_f = st.columns(2)
             ceftri_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_ceftri_d")
-            ceftri_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_ceftri_f")
+            ceftri_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_ceftri_f")
             c_s, c_c = st.columns(2)
             ceftri_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_ceftri_s")
             ceftri_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_ceftri_c")
@@ -392,7 +392,7 @@ with tab3:
             inmed_list.append(f"• Ceftriaxone {ceftri_dose} {ceftri_freq} [Started: {ceftri_start if ceftri_start else 'N/A'} | Completed: {ceftri_comp if ceftri_comp else 'N/A'}]")
 
         # 7. Fortum
-        chk_fortum = st.checkbox("IV Fortum (Ceftazidime)", key="chk_in_fortum")
+        chk_fortum = st.checkbox("Fortum (Ceftazidime)", key="chk_in_fortum")
         if chk_fortum:
             c_d, c_f = st.columns(2)
             fortum_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_fortum_d")
@@ -405,11 +405,11 @@ with tab3:
             inmed_list.append(f"• Fortum {fortum_dose} {fortum_freq} [Started: {fortum_start if fortum_start else 'N/A'} | Completed: {fortum_comp if fortum_comp else 'N/A'}]")
 
         # 8. Cipro
-        chk_cipro = st.checkbox("IV Ciprofloxacin)", key="chk_in_cipro")
+        chk_cipro = st.checkbox("Cipro (Ciprofloxacin)", key="chk_in_cipro")
         if chk_cipro:
             c_d, c_f = st.columns(2)
-            cipro_dose = c_d.selectbox("Dose", ["200 mg", "600 mg", "400 mg"], key="sel_in_cipro_d")
-            cipro_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_cipro_f")
+            cipro_dose = c_d.selectbox("Dose", ["400 mg"], key="sel_in_cipro_d")
+            cipro_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_cipro_f")
             c_s, c_c = st.columns(2)
             cipro_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cipro_s")
             cipro_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cipro_c")
@@ -423,7 +423,7 @@ with tab3:
         if chk_clinda:
             c_d, c_f = st.columns(2)
             clinda_dose = c_d.selectbox("Dose", ["300 mg", "600 mg", "900 mg"], key="sel_in_clinda_d")
-            clinda_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_in_clinda_f")
+            clinda_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_clinda_f")
             c_s, c_c = st.columns(2)
             clinda_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_clinda_s")
             clinda_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_clinda_c")
@@ -432,10 +432,10 @@ with tab3:
             inmed_list.append(f"• IV Clindamycin {clinda_dose} {clinda_freq} [Started: {clinda_start if clinda_start else 'N/A'} | Completed: {clinda_comp if clinda_comp else 'N/A'}]")
 
         # 10. Acyclovir
-        chk_acyclo = st.checkbox("IV Acyclovir", key="chk_in_acyclo")
+        chk_acyclo = st.checkbox("Acyclovir", key="chk_in_acyclo")
         if chk_acyclo:
             c_d, c_f = st.columns(2)
-            acyclo_dose = c_d.selectbox("Dose", ["250 mg", "500 mg", "10mg/kg/dose"], key="sel_in_acyclo_d")
+            acyclo_dose = c_d.selectbox("Dose", ["500 mg"], key="sel_in_acyclo_d")
             acyclo_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_acyclo_f")
             c_s, c_c = st.columns(2)
             acyclo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_acyclo_s")
@@ -445,10 +445,10 @@ with tab3:
             inmed_list.append(f"• Acyclovir {acyclo_dose} {acyclo_freq} [Started: {acyclo_start if acyclo_start else 'N/A'} | Completed: {acyclo_comp if acyclo_comp else 'N/A'}]")
 
         # 11. Hydrocortisone
-        chk_hcort = st.checkbox("IV Hydrocortisone", key="chk_in_hcort")
+        chk_hcort = st.checkbox("Hydrocortisone", key="chk_in_hcort")
         if chk_hcort:
             c_d, c_f = st.columns(2)
-            hcort_dose = c_d.selectbox("Dose", ["25 mg", "50 mg", "100 mg"], key="sel_in_hcort_d")
+            hcort_dose = c_d.selectbox("Dose", ["50 mg", "100 mg"], key="sel_in_hcort_d")
             hcort_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_in_hcort_f")
             c_s, c_c = st.columns(2)
             hcort_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_hcort_s")
@@ -458,7 +458,7 @@ with tab3:
             inmed_list.append(f"• Hydrocortisone {hcort_dose} {hcort_freq} [Started: {hcort_start if hcort_start else 'N/A'} | Completed: {hcort_comp if hcort_comp else 'N/A'}]")
 
         # 12. Dexa
-        chk_dexa_in = st.checkbox("IV Dexamethasone", key="chk_in_dexa")
+        chk_dexa_in = st.checkbox("Dexa (Dexamethasone)", key="chk_in_dexa")
         if chk_dexa_in:
             c_d, c_f = st.columns(2)
             dexain_dose = c_d.selectbox("Dose", ["2 mg", "4 mg", "6 mg", "8 mg"], key="sel_in_dexain_d")
@@ -474,7 +474,7 @@ with tab3:
         chk_panto_in = st.checkbox("IV Pantoprazole", key="chk_in_panto")
         if chk_panto_in:
             c_d, c_f = st.columns(2)
-            panto_in_dose = c_d.selectbox("Dose", ["40 mg", "80 mg", "8mg/hr"], key="sel_in_panto_d")
+            panto_in_dose = c_d.selectbox("Dose", ["40 mg", "80 mg"], key="sel_in_panto_d")
             panto_in_freq = c_f.selectbox("Freq", ["OD", "BD", "Continuous Infusion"], key="sel_in_panto_f")
             c_s, c_c = st.columns(2)
             panto_in_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_panto_s")
@@ -488,7 +488,7 @@ with tab3:
         if chk_azith:
             c_d, c_f = st.columns(2)
             azith_dose = c_d.selectbox("Dose", ["500 mg"], key="sel_in_azith_d")
-            azith_freq = c_f.selectbox("Freq", ["OD"], key="sel_in_azith_dur")
+            azith_dur = c_f.selectbox("Duration", ["3 days", "5 days", "Custom"], key="sel_in_azith_dur")
             c_s, c_c = st.columns(2)
             azith_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_azith_s")
             azith_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_azith_c")
@@ -497,10 +497,10 @@ with tab3:
             inmed_list.append(f"• IV Azithromycin {azith_dose} OD ({azith_dur}) [Started: {azith_start if azith_start else 'N/A'} | Completed: {azith_comp if azith_comp else 'N/A'}]")
 
         # 15. Oral Tamiflu
-        chk_tami = st.checkbox("Oral Tamiflu (oseltamivir)", key="chk_in_tami")
+        chk_tami = st.checkbox("Oral Tamiflu", key="chk_in_tami")
         if chk_tami:
             c_d, c_f = st.columns(2)
-            tami_dose = c_d.selectbox("Dose", ["75 mg", "150 mg"], key="sel_in_tami_d")
+            tami_dose = c_d.selectbox("Dose", ["75 mg"], key="sel_in_tami_d")
             tami_freq = c_f.selectbox("Freq", ["OD", "EOD", "BD"], key="sel_in_tami_f")
             c_s, c_c = st.columns(2)
             tami_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_tami_s")
@@ -509,18 +509,18 @@ with tab3:
             tami_comp = tami_c_dt.strftime("%d/%m/%Y") if tami_c_dt else ""
             inmed_list.append(f"• Oral Tamiflu {tami_dose} {tami_freq} [Started: {tami_start if tami_start else 'N/A'} | Completed: {tami_comp if tami_comp else 'N/A'}]")
 
-    st.markdown("**Nebulization**")
+    st.markdown("**Nebulization Therapies:**")
     cn1, cn2 = st.columns(2)
     with cn1:
         # Combivent
-        chk_comb = st.checkbox("Neb Combivent (Ipratopium bromide 0.5 mg/albuterol 2.5 mg per 3 mL vial) 4 hrly", key="chk_in_comb")
+        chk_comb = st.checkbox("Neb Combivent", key="chk_in_comb")
         if chk_comb:
             c_s, c_c = st.columns(2)
             comb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_comb_s")
             comb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_comb_c")
             comb_start = comb_s_dt.strftime("%d/%m/%Y") if comb_s_dt else ""
             comb_comp = comb_c_dt.strftime("%d/%m/%Y") if comb_c_dt else ""
-            inmed_list.append(f"• Neb Combivent 3 ml 4 hrly [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
+            inmed_list.append(f"• Neb Combivent 2.5ml 4 hrly [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
 
         # Salbutamol
         chk_salb = st.checkbox("Neb Salbutamol", key="chk_in_salb")
@@ -535,7 +535,7 @@ with tab3:
 
     with cn2:
         # Pulmicort
-        chk_pulm = st.checkbox("Neb Pulmicort BD", key="chk_in_pulm")
+        chk_pulm = st.checkbox("Neb Pulmicort", key="chk_in_pulm")
         if chk_pulm:
             pulm_dose = st.selectbox("Dose", ["1 mg", "2 mg", "3 mg"], key="sel_in_pulm_d")
             c_s, c_c = st.columns(2)
@@ -546,7 +546,7 @@ with tab3:
             inmed_list.append(f"• Neb Pulmicort {pulm_dose} BD [Started: {pulm_start if pulm_start else 'N/A'} | Completed: {pulm_comp if pulm_comp else 'N/A'}]")
 
         # Neb GTN
-        chk_gtn = st.checkbox("Neb GTN 5 mg", key="chk_in_gtn")
+        chk_gtn = st.checkbox("Neb GTN (5 mg)", key="chk_in_gtn")
         if chk_gtn:
             c_s, c_c = st.columns(2)
             gtn_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_s")
@@ -555,24 +555,25 @@ with tab3:
             gtn_comp = gtn_c_dt.strftime("%d/%m/%Y") if gtn_c_dt else ""
             inmed_list.append(f"• Neb GTN 5 mg [Started: {gtn_start if gtn_start else 'N/A'} | Completed: {gtn_comp if gtn_comp else 'N/A'}]")
 
-    inmed_custom = st.text_input("Other Medications", value="", key="txt_inmed_custom")
+    inmed_custom = st.text_input("Other Inpatient Medications / Infusions", value="", key="txt_inmed_custom")
     if inmed_custom:
         inmed_list.append(f"• Others: {inmed_custom}")
 
     # Summary box for Inpatient Meds Regimen
     inpatient_regimen_text = "\n".join(inmed_list) if inmed_list else "Nil inpatient acute medications selected."
     st.text_area("Inpatient Medications & Treatment Regimen Summary Box (Copyable)", value=inpatient_regimen_text, height=150)
+
     st.subheader("POCUS & Diagnostic Investigations")
-    pocus_lung = st.text_input("POCUS Lung", value="", key="txt_pocus_lung")
-    pocus_heart = st.text_input("POCUS Cardiac", value="", key="txt_pocus_heart")
-    pocus_plr = st.text_input("Passive Leg Raising (PLR) for Fluid Responsiveness", value="", key="txt_pocus_plr")
-    pocus_vessels = st.text_input("POCUS Vessels", value="", key="txt_pocus_vessels")
+    pocus_lung = st.text_input("POCUS Lung (e.g. B-lines, pleural effusion, sliding)", value="", key="txt_pocus_lung")
+    pocus_heart = st.text_input("POCUS Cardiac (EF, RV strain, pericardial fluid)", value="", key="txt_pocus_heart")
+    pocus_plr = st.text_input("Passive Leg Raising (PLR) / Fluid Responsiveness", value="", key="txt_pocus_plr")
+    pocus_vessels = st.text_input("POCUS Vessels (IVC collapsibility, DVT scan)", value="", key="txt_pocus_vessels")
     pocus_others = st.text_input("POCUS Others", value="", key="txt_pocus_others")
     pocus_interp = st.text_area("Clinical Interpretation", value="", key="txt_pocus_interp")
     
     ecg_findings = st.text_area("ECG", value="", key="txt_ecg_findings")
     cxr_findings = st.text_area("CXR", value="", key="txt_cxr_findings")
-    other_ix = st.text_area("Other Imaging", value="", key="other_imaging")
+    other_ix = st.text_area("Other Imagings", value="", key="other_imaging")
 
     st.subheader("Inpatient Procedures")
     st.caption("💡 Check a procedure to enter specific details & lab/scan results.")
@@ -587,8 +588,8 @@ with tab3:
                 proc_pl_dt = st.date_input("Date Performed", value=None, format="DD/MM/YYYY", key="txt_proc_pl_date")
             proc_pleural_date = proc_pl_dt.strftime("%d/%m/%Y") if proc_pl_dt else ""
             with cp2:
-                proc_pleural_detail = st.text_input("Details & Results", value="", key="txt_proc_pl_detail")
-        
+                proc_pleural_detail = st.text_input("Details & Results (e.g. volume, appearance, biochemistry, culture)", value="", key="txt_proc_pl_detail")
+
         proc_ascites = st.checkbox("Peritoneal Aspiration / Drainage", key="chk_proc_asc")
         proc_ascites_date = ""
         proc_ascites_detail = ""
@@ -613,6 +614,7 @@ with tab3:
 
     with col_proc2:
         proc_cvl = st.checkbox("Central Venous Line (CVL)", key="chk_proc_cvl")
+        proc_cvl_date = ""
         proc_cvl_detail = ""
         if proc_cvl:
             cp1, cp2 = st.columns([1, 2.5])
@@ -620,15 +622,19 @@ with tab3:
                 proc_cvl_dt = st.date_input("Date Inserted", value=None, format="DD/MM/YYYY", key="txt_proc_cvl_date")
                 proc_cvl_date = proc_cvl_dt.strftime("%d/%m/%Y") if proc_cvl_dt else ""
             with cp2:
-                proc_cvl_detail = st.text_input("CVL Site & Insertion/Removal Details", value="", key="txt_proc_cvl_detail")      
+                proc_cvl_detail = st.text_input("CVL Site & Insertion/Removal Details", value="", key="txt_proc_cvl_detail")
 
-        proc_hd_cath = st.checkbox("Acute Dialysis Catheter", key="chk_proc_hd")
+        proc_hd_cath = st.checkbox("Acute Dialysis Catheter (VasCath)", key="chk_proc_hd")
+        proc_hd_date = ""
         proc_hd_detail = ""
         if proc_hd_cath:
             cp1, cp2 = st.columns([1, 2.5])
             with cp1:
                 proc_hd_dt = st.date_input("Date Inserted", value=None, format="DD/MM/YYYY", key="txt_proc_hd_date")
                 proc_hd_date = proc_hd_dt.strftime("%d/%m/%Y") if proc_hd_dt else ""
+            with cp2:
+                proc_hd_detail = st.text_input("VasCath Insertion Site & Line Status", value="", key="txt_proc_hd_detail")
+
         proc_others_chk = st.checkbox("Other Procedures", key="chk_proc_others")
         proc_others_detail = ""
         if proc_others_chk:
@@ -642,7 +648,8 @@ with tab3:
         dialysis_mode = st.selectbox("Mode of Dialysis Support", ["Intermittent HD", "SLED / SCUF", "CVVH", "CVVHD", "CVVHDF", "PD"], key="sel_dialysis_mode")
         col_dial1, col_dial2 = st.columns(2)
         with col_dial1:
-            dialysis_date = st.text_input("Indication & Date Commenced & Stopped", value="", key="txt_dialysis_date")
+            d_dial_dt = st.date_input("Date Commenced / Stopped", value=None, format="DD/MM/YYYY", key="txt_dialysis_date")
+            dialysis_date = d_dial_dt.strftime("%d/%m/%Y") if d_dial_dt else ""
         with col_dial2:
             renal_recovery = st.selectbox("Any Renal Recovery at Discharge", ["No", "Yes"], key="txt_renal_rec")    
 
@@ -661,9 +668,10 @@ with tab3:
         resus_ab = st.checkbox("Ab (Antibiotics)", key="chk_resus_ab")
     
     resus_notes = st.text_area("Remarks/Family Discussion/Future Direction of Care", value="", key="txt_resus_notes")
+
 with tab4:
-    st.header("4. Investigations Trend")
-    st.caption("Serial Investigations: From Admission to predischarge")
+    st.header("4. Investigations Trend Table (5-Column Format)")
+    st.caption("5 Serial Date Timestamps: Admission → Random Ward Day 1 → Random Ward Day 2 → Random Ward Day 3 → Predischarge Date")
         
     st.subheader("1. Select 5 Serial Date Headers")
     col_d1, col_d2, col_d3 = st.columns(3)
@@ -671,16 +679,16 @@ with tab4:
         dt_adm = st.date_input("Admission Date", value=None, format="DD/MM/YYYY", key="lbl_adm_date")
         date_adm_str = dt_adm.strftime("%d/%m/%Y") if dt_adm else "Admission"
     with col_d2:
-        dt_m1 = st.date_input("Ward1", value=None, format="DD/MM/YYYY", key="lbl_mid1_date")
-        date_mid1_str = dt_m1.strftime("%d/%m/%Y") if dt_m1 else "Ward1"
+        dt_m1 = st.date_input("Ward Day 1", value=None, format="DD/MM/YYYY", key="lbl_mid1_date")
+        date_mid1_str = dt_m1.strftime("%d/%m/%Y") if dt_m1 else "Ward Day 1"
     with col_d3:
-        dt_m2 = st.date_input("Ward2", value=None, format="DD/MM/YYYY", key="lbl_mid2_date")
-        date_mid2_str = dt_m2.strftime("%d/%m/%Y") if dt_m2 else "Ward2"
+        dt_m2 = st.date_input("Ward Day 2", value=None, format="DD/MM/YYYY", key="lbl_mid2_date")
+        date_mid2_str = dt_m2.strftime("%d/%m/%Y") if dt_m2 else "Ward Day 2"
 
     col_d4, col_d5 = st.columns(2)
     with col_d4:
-        dt_m3 = st.date_input("Ward3", value=None, format="DD/MM/YYYY", key="lbl_mid3_date")
-        date_mid3_str = dt_m3.strftime("%d/%m/%Y") if dt_m3 else "Ward3"
+        dt_m3 = st.date_input("Ward Day 3", value=None, format="DD/MM/YYYY", key="lbl_mid3_date")
+        date_mid3_str = dt_m3.strftime("%d/%m/%Y") if dt_m3 else "Ward Day 3"
     with col_d5:
         dt_dis = st.date_input("Predischarge Date", value=None, format="DD/MM/YYYY", key="lbl_dis_date")
         date_dis_str = dt_dis.strftime("%d/%m/%Y") if dt_dis else "Predischarge"
@@ -710,15 +718,15 @@ with tab4:
         ("Coag", "PT/aPTT/INR"),
         ("CRP", "mg/L"),
         ("HbA1c", "%"),
-        ("Trop I", "ng/ml"),
+        ("Trop I", "ug/L"),
         ("ProBNP", "pg/mL"),
         ("pH", "7.35-7.44"),
         ("PaO2", "83-108 mmHg"),
         ("PCO2", "35-45 mmHg"),
         ("HCO3", "21-26 mmol/L"),
         ("BE", "-2 - +2"),
-        ("Lactate", "< 2.0 mmol/L"),
-        ("Others"),
+        ("Lactate", "> 2.0 mmol/L"),
+        ("Others", "ABG/Notes"),
         ("Self-Add Ix 1", "Custom"),
         ("Self-Add Ix 2", "Custom"),
         ("Self-Add Ix 3", "Custom"),
@@ -756,8 +764,6 @@ with tab4:
             use_container_width=True,
             key="mob_editor_labs"
         )
-        
-        
 
         def _get_cell(data, row_i, col_name, col_i, default_val=""):
             try:
@@ -788,7 +794,8 @@ with tab4:
             except Exception:
                 return default_val
 
-        for idx, (param, unit) in enumerate(lab_params):
+        for idx, item in enumerate(lab_params):
+            param, unit = _get_p_u(item)
             p_col = _get_cell(edited_data, idx, "Parameter", 0, default_val=param)
             v1 = _get_cell(edited_data, idx, col_adm_hdr, 1)
             v2 = _get_cell(edited_data, idx, col_m1_hdr, 2)
@@ -807,7 +814,8 @@ with tab4:
         h5.markdown(f"**Ward Day 3 ({date_mid3_str})**")
         h6.markdown(f"**Predischarge ({date_dis_str})**")
 
-        for param, unit in lab_params:
+        for item in lab_params:
+            param, unit = _get_p_u(item)
             c1, c2, c3, c4, c5, c6 = st.columns([2.5, 3, 3, 3, 3, 3])
             if param.startswith("Self-Add Ix"):
                 custom_lbl = c1.text_input(f"Name {param}", value="", placeholder=param, key=f"lbl_cust_{param}", label_visibility="collapsed")
@@ -822,10 +830,8 @@ with tab4:
             val_mid3 = c5.text_input(f"{param} Mid3", value="", key=f"inp_{param}_mid3", label_visibility="collapsed")
             val_dis = c6.text_input(f"{param} Dis", value="", key=f"inp_{param}_dis", label_visibility="collapsed")
             lab_inputs[param] = (param_name, unit, val_adm, val_mid1, val_mid2, val_mid3, val_dis)
-    
-    
-    st.markdown("---")
 
+    st.markdown("---")
 with tab5:
     st.header("5. Discharge Medication Regimen & Steroid Regimen")
     st.caption("Check ONLY the medications prescribed at discharge.")
@@ -1263,13 +1269,12 @@ with tab6:
         f"• Resuscitation Status: {resus_str}\n"
         f"• Maximum Ceiling Interventions: {ceiling_str}\n"
         f"• Directives / Notes: {resus_notes}\n\n"
-        
-        
         "[ 4. LABORATORY & DIAGNOSTIC TRENDS ]\n"
         f"Flowsheet Trend Table ({date_adm_str} vs {date_mid1_str} vs {date_mid2_str} vs {date_mid3_str} vs {date_dis_str}):\n"
     )
 
-    for param, unit in lab_params:
+    for item in lab_params:
+        param, unit = _get_p_u(item)
         p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
         if v1 or v2 or v3 or v4 or v5:
             unit_str = f"({p_unit})" if p_unit != "Custom" else ""
@@ -1445,12 +1450,12 @@ with tab6:
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
 
-
         # Section 4: 5-Column Lab Table
         add_sec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
         
         active_labs = []
-        for param, unit in lab_params:
+        for item in lab_params:
+            param, unit = _get_p_u(item)
             p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
             if v1 or v2 or v3 or v4 or v5:
                 active_labs.append((p_name, p_unit, v1, v2, v3, v4, v5))
@@ -1458,7 +1463,6 @@ with tab6:
         num_rows = len(active_labs) + 1
         t_labs = doc.add_table(rows=num_rows, cols=6)
         t_labs.style = 'Table Grid'
-        
         
         headers = ["Parameter", f"Admission ({date_adm_str})", f"Ward Day 1 ({date_mid1_str})", f"Ward Day 2 ({date_mid2_str})", f"Ward Day 3 ({date_mid3_str})", f"Predischarge ({date_dis_str})"]
         for i, h in enumerate(headers):
@@ -1470,7 +1474,7 @@ with tab6:
             cell.paragraphs[0].runs[0].font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
 
         for row_idx, (p_name, p_unit, v1, v2, v3, v4, v5) in enumerate(active_labs, start=1):
-            t_labs.rows[row_idx].cells[0].text = f"{p_name} ({p_unit})"
+            t_labs.rows[row_idx].cells[0].text = f"{p_name} ({p_unit})" if p_unit != "Custom" else f"{p_name}"
             t_labs.rows[row_idx].cells[1].text = v1
             t_labs.rows[row_idx].cells[2].text = v2
             t_labs.rows[row_idx].cells[3].text = v3
