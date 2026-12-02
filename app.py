@@ -1,3 +1,4 @@
+import re
 import streamlit as st
 import io
 import json
@@ -6,8 +7,12 @@ import base64
 import os
 import time
 
+import datetime
+
 def _encrypt_draft_data(data_dict, password):
-    json_bytes = json.dumps(data_dict).encode('utf-8')
+    data_to_encrypt = dict(data_dict)
+    data_to_encrypt['_checksum'] = 'AIM_DECRYPT_VERIFIED'
+    json_bytes = json.dumps(data_to_encrypt).encode('utf-8')
     salt = os.urandom(16)
     key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 10000, 32)
     keystream = bytearray()
@@ -36,7 +41,29 @@ def _decrypt_draft_data(payload, password):
         keystream.extend(h)
         counter += 1
     decrypted_bytes = bytes([b ^ k for b, k in zip(ciphertext, keystream)])
-    return json.loads(decrypted_bytes.decode('utf-8'))
+    try:
+        data = json.loads(decrypted_bytes.decode('utf-8'))
+        if isinstance(data, dict):
+            data.pop('_checksum', None)
+            return data
+        raise ValueError('Decrypted payload is not a valid dict')
+    except Exception as e:
+        raise ValueError(f'Decryption failed: {e}')
+
+def _apply_draft_to_session_state(data_dict):
+    if not isinstance(data_dict, dict):
+        return
+    skip_keys = ["_checksum", "authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_save_draft_passcode", "txt_load_draft_passcode", "upl_draft_file"]
+    for k, v in data_dict.items():
+        if k in skip_keys:
+            continue
+        # Auto-convert YYYY-MM-DD date strings back to datetime.date objects for date_input widgets
+        if isinstance(v, str) and re.match(r'^\d{4}-\d{2}-\d{2}$', v):
+            try:
+                v = datetime.datetime.strptime(v, '%Y-%m-%d').date()
+            except Exception:
+                pass
+        st.session_state[k] = v
 
 
 try:
@@ -234,27 +261,29 @@ with st.expander("💾 Save / Load Session Draft (Backup Your Work)", expanded=F
         
         if uploaded_draft is not None:
             try:
+                uploaded_draft.seek(0)
                 raw_payload = json.load(uploaded_draft)
                 if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
                     st.info("🔒 **This draft is password-protected.** Please enter the password used when saving.")
                     load_draft_pass = st.text_input("Enter Draft Decryption Password", type="password", key="txt_load_draft_passcode")
                     if st.button("🔓 Decrypt & Apply Draft to Form", use_container_width=True):
-                        try:
-                            decrypted_data = _decrypt_draft_data(raw_payload, load_draft_pass.strip())
-                            for k, v in decrypted_data.items():
-                                st.session_state[k] = v
-                            st.success("Draft decrypted and loaded successfully! Form updated.")
-                            st.rerun()
-                        except Exception as e:
-                            st.error("❌ Incorrect decryption password or corrupted file.")
+                        if not load_draft_pass.strip():
+                            st.warning("⚠️ Please enter your decryption password.")
+                        else:
+                            try:
+                                decrypted_data = _decrypt_draft_data(raw_payload, load_draft_pass.strip())
+                                _apply_draft_to_session_state(decrypted_data)
+                                st.success("✅ Draft decrypted and loaded successfully! Form updated.")
+                                st.rerun()
+                            except Exception as e:
+                                st.error("❌ Incorrect decryption password or corrupted file.")
                 else:
                     if st.button("📂 Apply Loaded Draft to Form", use_container_width=True):
-                        for k, v in raw_payload.items():
-                            st.session_state[k] = v
-                        st.success("Draft loaded successfully! Form updated.")
+                        _apply_draft_to_session_state(raw_payload)
+                        st.success("✅ Draft loaded successfully! Form updated.")
                         st.rerun()
             except Exception as e:
-                st.error(f"Failed to parse draft file: {e}")
+                st.error(f"❌ Failed to parse draft file: {e}")
 
 col_title, col_reset = st.columns([3.5, 1])
 with col_title:
@@ -1210,7 +1239,7 @@ with tab5:
         chk_hm_perin = st.checkbox("ACEi / ARB — Perindopril", key="chk_hm_perin")
         if chk_hm_perin:
             c_d, c_s = st.columns([2, 1])
-            hm_perin_dose = c_d.selectbox("Dose", ["2 mg OD", "4 mg OD", "6 mg OD", "8 mg OD"], key="sel_hm_perin_dose")
+            hm_perin_dose = c_d.selectbox("Dose", ["4 mg OD", "2 mg OD", "6 mg OD", "8 mg OD"], key="sel_hm_perin_dose")
             hm_perin_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_perin_stat")
             hm_perin_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_perin_reason", placeholder="e.g. Reason for change / withholding")
             med_name = f"Perindopril {hm_perin_dose}"
@@ -1225,7 +1254,7 @@ with tab5:
         chk_hm_entresto = st.checkbox("ARNI — Entresto (Sacubitril / Valsartan)", key="chk_hm_entresto")
         if chk_hm_entresto:
             c_d, c_s = st.columns([2, 1])
-            hm_entresto_dose = c_d.selectbox("Dose", ["25 mg BD", "50 mg BD", "100 mg BD", "150 mg BD", "200 mg BD"], key="sel_hm_entresto_dose")
+            hm_entresto_dose = c_d.selectbox("Dose", ["50 mg BD", "25 mg BD", "100 mg BD", "150 mg BD", "200 mg BD"], key="sel_hm_entresto_dose")
             hm_entresto_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_entresto_stat")
             hm_entresto_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_entresto_reason", placeholder="e.g. Reason for change / withholding")
             med_name = f"Entresto (Sacubitril/Valsartan) {hm_entresto_dose}"
@@ -1258,7 +1287,7 @@ with tab5:
             hm_dapa_dose = c_d.selectbox("Dose", ["10 mg OD"], key="sel_hm_dapa_dose")
             hm_dapa_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_dapa_stat")
             hm_dapa_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_dapa_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Dapagliflozin {hm_dapa_dose}"
+            med_name = f"Dapagliflozin (Dapa) {hm_dapa_dose}"
             entry_str = f"• {med_name} — [{hm_dapa_stat}]" + (f" (Reason: {hm_dapa_reason})" if hm_dapa_reason else "")
             home_meds_list.append(entry_str)
             if hm_dapa_stat in ["Continue in ward and discharge", "Withheld and restart on discharge", "Reduce", "Increase"]:
@@ -1282,29 +1311,29 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_atorva_stat, hm_atorva_reason))
 
         # 6. Metformin
-        chk_hm_met = st.checkbox("Anti-Diabetic — Metformin", key="chk_hm_met")
-        if chk_hm_met:
+        chk_hm_metformin = st.checkbox("Oral Anti-Diabetic — Metformin", key="chk_hm_metformin")
+        if chk_hm_metformin:
             c_d, c_s = st.columns([2, 1])
-            hm_met_dose = c_d.selectbox("Dose", ["500 mg BD", "1 g BD", "500 mg OD", "1 g OD", "850 mg BD"], key="sel_hm_met_dose")
-            hm_met_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_met_stat")
-            hm_met_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_met_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Metformin {hm_met_dose}"
-            entry_str = f"• {med_name} — [{hm_met_stat}]" + (f" (Reason: {hm_met_reason})" if hm_met_reason else "")
+            hm_metformin_dose = c_d.selectbox("Dose", ["500 mg BD", "1 g BD", "500 mg TDS", "850 mg BD", "1 g TDS", "500 mg OD", "1 g OD"], key="sel_hm_metformin_dose")
+            hm_metformin_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_metformin_stat")
+            hm_metformin_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_metformin_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Metformin {hm_metformin_dose}"
+            entry_str = f"• {med_name} — [{hm_metformin_stat}]" + (f" (Reason: {hm_metformin_reason})" if hm_metformin_reason else "")
             home_meds_list.append(entry_str)
-            if hm_met_stat in ["Continue in ward and discharge", "Withheld and restart on discharge", "Reduce", "Increase"]:
-                continued_home_meds.append((med_name, hm_met_stat, hm_met_reason))
+            if hm_metformin_stat in ["Continue in ward and discharge", "Withheld and restart on discharge", "Reduce", "Increase"]:
+                continued_home_meds.append((med_name, hm_metformin_stat, hm_metformin_reason))
             else:
-                withheld_home_meds.append((med_name, hm_met_stat, hm_met_reason))
+                withheld_home_meds.append((med_name, hm_metformin_stat, hm_metformin_reason))
 
         # 7. SC Insulin
-        chk_hm_ins = st.checkbox("SC Insulin Regimens", key="chk_hm_ins")
+        chk_hm_ins = st.checkbox("Subcutaneous Insulin", key="chk_hm_ins")
         if chk_hm_ins:
-            c_r, c_d, c_s = st.columns([1.5, 1.5, 1])
-            hm_ins_reg = c_r.selectbox("Regimen", ["Actrapid (TDS)", "Mixtard (BD)", "Insulatard (ON)", "Others"], key="sel_hm_ins_reg")
-            hm_ins_dose = c_d.text_input("Dose Details", value="12u BD", key="txt_hm_ins_dose")
+            c_reg, c_d, c_s = st.columns([1.5, 1, 1])
+            hm_ins_reg = c_reg.selectbox("Regimen", ["Actrapid (TDS)", "Mixtard (BD)", "Insulatard (ON)", "Others"], key="sel_hm_ins_reg")
+            hm_ins_dose = c_d.text_input("Dose Details", value="8u TDS" if "Actrapid" in hm_ins_reg else ("16u BD" if "Mixtard" in hm_ins_reg else "10u ON"), key="txt_hm_ins_dose")
             hm_ins_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ins_stat")
             hm_ins_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_ins_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"SC Insulin {hm_ins_reg} ({hm_ins_dose})"
+            med_name = f"SC Insulin {hm_ins_reg}: {hm_ins_dose}"
             entry_str = f"• {med_name} — [{hm_ins_stat}]" + (f" (Reason: {hm_ins_reason})" if hm_ins_reason else "")
             home_meds_list.append(entry_str)
             if hm_ins_stat in ["Continue in ward and discharge", "Withheld and restart on discharge", "Reduce", "Increase"]:
@@ -1313,7 +1342,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_ins_stat, hm_ins_reason))
 
         # 8. Gliclazide MR
-        chk_hm_glic_mr = st.checkbox("Anti-Diabetic — Gliclazide MR", key="chk_hm_glic_mr")
+        chk_hm_glic_mr = st.checkbox("Oral Anti-Diabetic — Gliclazide MR", key="chk_hm_glic_mr")
         if chk_hm_glic_mr:
             c_d, c_s = st.columns([2, 1])
             hm_glic_mr_dose = c_d.selectbox("Dose", ["30 mg OD", "60 mg OD", "90 mg OD", "120 mg OD"], key="sel_hm_glic_mr_dose")
@@ -1329,7 +1358,7 @@ with tab5:
 
     with col_hm2:
         # 9. Gliclazide (Standard)
-        chk_hm_glic_std = st.checkbox("Anti-Diabetic — Gliclazide (Standard)", key="chk_hm_glic_std")
+        chk_hm_glic_std = st.checkbox("Oral Anti-Diabetic — Gliclazide (Standard)", key="chk_hm_glic_std")
         if chk_hm_glic_std:
             c_d, c_f, c_s = st.columns([1, 1, 1])
             hm_glic_std_dose = c_d.selectbox("Dose", ["40 mg", "80 mg", "120 mg", "160 mg"], key="sel_hm_glic_std_dose")
@@ -1363,7 +1392,7 @@ with tab5:
         chk_hm_spiro = st.checkbox("MRA — Spironolactone", key="chk_hm_spiro")
         if chk_hm_spiro:
             c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_spiro_dose = c_d.selectbox("Dose", ["12.5 mg", "25 mg", "37.5 mg", "50 mg"], key="sel_hm_spiro_dose")
+            hm_spiro_dose = c_d.selectbox("Dose", ["25 mg", "12.5 mg", "37.5 mg", "50 mg"], key="sel_hm_spiro_dose")
             hm_spiro_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_hm_spiro_freq")
             hm_spiro_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_spiro_stat")
             hm_spiro_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_spiro_reason", placeholder="e.g. Reason for change / withholding")
@@ -1376,10 +1405,10 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_spiro_stat, hm_spiro_reason))
 
         # 12. Frusemide
-        chk_hm_fruse = st.checkbox("Loop Diuretic — Frusemide", key="chk_hm_fruse")
+        chk_hm_fruse = st.checkbox("Diuretic — Frusemide", key="chk_hm_fruse")
         if chk_hm_fruse:
             c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_fruse_dose = c_d.selectbox("Dose", ["20 mg", "40 mg", "60 mg", "80 mg"], key="sel_hm_fruse_dose")
+            hm_fruse_dose = c_d.selectbox("Dose", ["40 mg", "20 mg", "60 mg", "80 mg"], key="sel_hm_fruse_dose")
             hm_fruse_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_hm_fruse_freq")
             hm_fruse_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_fruse_stat")
             hm_fruse_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_fruse_reason", placeholder="e.g. Reason for change / withholding")
@@ -1395,7 +1424,7 @@ with tab5:
         chk_hm_amlo = st.checkbox("CCB — Amlodipine", key="chk_hm_amlo")
         if chk_hm_amlo:
             c_d, c_s = st.columns([2, 1])
-            hm_amlo_dose = c_d.selectbox("Dose", ["5 mg OD", "10 mg OD"], key="sel_hm_amlo_dose")
+            hm_amlo_dose = c_d.selectbox("Dose", ["10 mg OD", "5 mg OD"], key="sel_hm_amlo_dose")
             hm_amlo_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_amlo_stat")
             hm_amlo_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_amlo_reason", placeholder="e.g. Reason for change / withholding")
             med_name = f"Amlodipine {hm_amlo_dose}"
@@ -1407,26 +1436,26 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_amlo_stat, hm_amlo_reason))
 
         # 14. Felodipine
-        chk_hm_felo = st.checkbox("CCB — Felodipine", key="chk_hm_felo")
-        if chk_hm_felo:
+        chk_hm_felodipine = st.checkbox("CCB — Felodipine", key="chk_hm_felodipine")
+        if chk_hm_felodipine:
             c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_felo_dose = c_d.selectbox("Dose", ["5 mg", "10 mg"], key="sel_hm_felo_dose")
-            hm_felo_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_hm_felo_freq")
-            hm_felo_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_felo_stat")
-            hm_felo_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_felo_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Felodipine {hm_felo_dose} {hm_felo_freq}"
-            entry_str = f"• {med_name} — [{hm_felo_stat}]" + (f" (Reason: {hm_felo_reason})" if hm_felo_reason else "")
+            hm_felod_dose = c_d.selectbox("Dose", ["5 mg", "10 mg"], key="sel_hm_felod_dose")
+            hm_felod_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_hm_felod_freq")
+            hm_felod_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_felod_stat")
+            hm_felod_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_felod_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Felodipine {hm_felod_dose} {hm_felod_freq}"
+            entry_str = f"• {med_name} — [{hm_felod_stat}]" + (f" (Reason: {hm_felod_reason})" if hm_felod_reason else "")
             home_meds_list.append(entry_str)
-            if hm_felo_stat in ["Continue in ward and discharge", "Withheld and restart on discharge", "Reduce", "Increase"]:
-                continued_home_meds.append((med_name, hm_felo_stat, hm_felo_reason))
+            if hm_felod_stat in ["Continue in ward and discharge", "Withheld and restart on discharge", "Reduce", "Increase"]:
+                continued_home_meds.append((med_name, hm_felod_stat, hm_felod_reason))
             else:
-                withheld_home_meds.append((med_name, hm_felo_stat, hm_felo_reason))
+                withheld_home_meds.append((med_name, hm_felod_stat, hm_felod_reason))
 
         # 15. Bisoprolol
         chk_hm_biso = st.checkbox("Beta Blocker — Bisoprolol", key="chk_hm_biso")
         if chk_hm_biso:
             c_d, c_s = st.columns([2, 1])
-            hm_biso_dose = c_d.selectbox("Dose", ["1.25 mg OD", "2.5 mg OD", "3.75 mg OD", "5 mg OD", "7.5 mg OD", "10 mg OD"], key="sel_hm_biso_dose")
+            hm_biso_dose = c_d.selectbox("Dose", ["2.5 mg OD", "1.25 mg OD", "3.75 mg OD", "5 mg OD", "7.5 mg OD", "10 mg OD"], key="sel_hm_biso_dose")
             hm_biso_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_biso_stat")
             hm_biso_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_biso_reason", placeholder="e.g. Reason for change / withholding")
             med_name = f"Bisoprolol {hm_biso_dose}"
@@ -1437,11 +1466,11 @@ with tab5:
             else:
                 withheld_home_meds.append((med_name, hm_biso_stat, hm_biso_reason))
 
-    # 16. Others
+    # 16. Custom Home Meds
     chk_hm_custom = st.checkbox("Other Pre-Admission Home Medications", key="chk_hm_custom")
     if chk_hm_custom:
         c_d, c_s = st.columns([2, 1])
-        hm_custom_name = c_d.text_input("Medication & Dose Details", value="", key="txt_hm_custom_name")
+        hm_custom_name = c_d.text_input("Medication & Dose Details", value="", key="txt_hm_custom_name", placeholder="e.g. Symbicort Turbuhaler 160/4.5 2 puffs BD")
         hm_custom_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_custom_stat")
         hm_custom_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_custom_reason")
         if hm_custom_name:
@@ -1452,6 +1481,28 @@ with tab5:
             else:
                 withheld_home_meds.append((hm_custom_name, hm_custom_stat, hm_custom_reason))
 
+    # Live Preview Box
+    if home_meds_list:
+        with st.expander("📋 Live Pre-Admission Medications Reconciliation Preview", expanded=True):
+            st.markdown("**Master Reconciliation List:**")
+            for hline in home_meds_list:
+                st.markdown(hline)
+            st.markdown("---\n**Group A: Active / Continued / Restarted Home Meds:**")
+            if continued_home_meds:
+                for name, stat, reason in continued_home_meds:
+                    r_str = f" *(Reason: {reason})*" if reason else ""
+                    st.markdown(f"• {name} — **[{stat}]**{r_str}")
+            else:
+                st.markdown("• *Nil home medications continued/restarted.*")
+            st.markdown("**Pre-Admission Meds Withheld / Discontinued / Off:**")
+            if withheld_home_meds:
+                for name, stat, reason in withheld_home_meds:
+                    r_str = f" *(Reason: {reason})*" if reason else ""
+                    st.markdown(f"• {name} — **[{stat}]**{r_str}")
+            else:
+                st.markdown("• *Nil home medications withheld/discontinued.*")
+
+    st.markdown("---")
     st.markdown("---")
     st.subheader("Select Prescribed Discharge Medications")
     st.caption("Check ONLY newly initiated or actively prescribed discharge medications below.")
@@ -1632,17 +1683,22 @@ with tab5:
         m_zincofer = st.checkbox("Zincofer", value=False, key="chk_m_zincofer")
         val_zincofer = ""
         if m_zincofer:
-            val_zincofer = "1 capsule OD (Fixed)"
+            c1, c2 = st.columns(2)
+            with c1:
+                zinc_dose = st.selectbox("Dose", ["1 tablet", "2 tablets"], key="sel_zinc_dose")
+            with c2:
+                zinc_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_zinc_freq")
+            val_zincofer = f"{zinc_dose} {zinc_freq}"
 
-        # 18. Vitamins
-        m_vit = st.checkbox("Vitamins (B.Complex / Vit C)", value=False, key="chk_m_vit")
+        # 18. Vit B12 / Folate / Multivitamins
+        m_vit = st.checkbox("Vit B12 / Folate / Multivitamins", value=False, key="chk_m_vit")
         val_vit = ""
         if m_vit:
             c1, c2 = st.columns(2)
             with c1:
-                vit_dose = st.selectbox("Dose", ["1 tab", "2 tabs"], key="sel_vit_dose")
+                vit_dose = st.selectbox("Dose", ["1 tablet", "2 tablets"], key="sel_vit_dose")
             with c2:
-                vit_freq = st.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_vit_freq")
+                vit_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_vit_freq")
             val_vit = f"{vit_dose} {vit_freq}"
 
         # 19. Syp Morphine
@@ -1651,134 +1707,111 @@ with tab5:
         if m_morphine:
             c1, c2 = st.columns(2)
             with c1:
-                morph_dose = st.text_input("Dose (mg)", value="5 mg", key="txt_morph_dose")
+                morph_dose = st.text_input("Dosage (e.g. 5mg / 2.5ml)", value="5mg", key="txt_morph_dose")
             with c2:
-                morph_freq = st.selectbox("Freq", ["PRN / 4 hrly", "4 hrly", "BD"], key="sel_morph_freq")
+                morph_freq = st.selectbox("Freq", ["4-hourly", "PRN", "OD", "BD", "TDS", "QID"], key="sel_morph_freq")
             val_morphine = f"{morph_dose} {morph_freq}"
 
         # 20. Paracetamol (PCM)
-        m_pcm = st.checkbox("Paracetamol (PCM)", value=True, key="chk_m_pcm")
+        m_pcm = st.checkbox("Paracetamol (PCM)", value=False, key="chk_m_pcm")
         val_pcm = ""
         if m_pcm:
             c1, c2 = st.columns(2)
             with c1:
-                pcm_dose = st.selectbox("Dose", ["1 g (1000mg)", "500 mg"], key="sel_pcm_dose")
+                pcm_dose = st.selectbox("Dose", ["1 g (2 tablets)", "500 mg (1 tablet)"], key="sel_pcm_dose")
             with c2:
-                pcm_freq = st.selectbox("Freq", ["TDS PRN", "QID PRN", "BD PRN", "Fixed TDS"], key="sel_pcm_freq")
+                pcm_freq = st.selectbox("Freq", ["QID PRN", "TDS PRN", "QID", "TDS", "PRN"], key="sel_pcm_freq")
             val_pcm = f"{pcm_dose} {pcm_freq}"
 
-    med_custom = st.text_input("Additional Discharge Medications / Regimens", value="", key="txt_med_custom")
+    med_custom = st.text_area("Additional Discharge Medications", value="", key="txt_med_custom")
 
+    # Oral Steroid Regimen Section
     st.subheader("Oral Prednisolone & Dexamethasone Regimen")
+    
+    # Prednisolone
     chk_p_reg = st.checkbox("Prescribe Oral Prednisolone Regimen", key="chk_p_reg")
+    pred_steps_list = []
     pred_regimen_summary = ""
     if chk_p_reg:
-        st.markdown("**Oral Prednisolone Tapering Steps:**")
-        p_ind = st.text_input("Indication", value="Exacerbation of COPD / Asthma", key="txt_p_ind")
-        cp1, cp2, cp3, cp4 = st.columns(4)
-        with cp1:
-            p_d1 = st.selectbox("Step 1 Dose", ["30 mg", "40 mg", "20 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d1")
+        p_ind = st.text_input("Indication", value="COPD / Asthma / ILD Flare", key="txt_p_ind")
+        st.markdown("**Configure Step-by-Step Tapering Steps:**")
+        
+        c_s1, c_s2, c_s3 = st.columns(3)
+        with c_s1:
+            p_d1 = st.selectbox("Step 1 Dose", ["30 mg", "40 mg", "50 mg", "60 mg", "20 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d1")
             p_f1 = st.selectbox("Step 1 Freq", ["OD", "BD", "OFF"], key="sel_p_f1")
-            p_dur1 = st.selectbox("Step 1 Duration", ["5 days", "3 days", "7 days", "14 days"], key="sel_p_dur1")
-        with cp2:
-            p_d2 = st.selectbox("Step 2 Dose", ["20 mg", "15 mg", "10 mg", "5 mg", "30 mg"], key="sel_p_d2")
+            p_dur1 = st.selectbox("Step 1 Duration", ["5 days", "3 days", "7 days", "10 days", "14 days"], key="sel_p_dur1")
+            if p_f1 != "OFF":
+                pred_steps_list.append(f"  - Step 1: Prednisolone {p_d1} {p_f1} for {p_dur1}")
+
+        with c_s2:
+            p_d2 = st.selectbox("Step 2 Dose", ["20 mg", "30 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d2")
             p_f2 = st.selectbox("Step 2 Freq", ["OD", "BD", "OFF"], key="sel_p_f2")
-            p_dur2 = st.selectbox("Step 2 Duration", ["5 days", "3 days", "7 days", "14 days"], key="sel_p_dur2")
-        with cp3:
-            p_d3 = st.selectbox("Step 3 Dose", ["10 mg", "5 mg", "15 mg", "20 mg"], key="sel_p_d3")
-            p_f3 = st.selectbox("Step 3 Freq", ["OD", "OFF", "BD"], key="sel_p_f3")
-            p_dur3 = st.selectbox("Step 3 Duration", ["5 days", "3 days", "7 days", "14 days"], key="sel_p_dur3")
-        with cp4:
+            p_dur2 = st.selectbox("Step 2 Duration", ["5 days", "3 days", "7 days", "10 days"], key="sel_p_dur2")
+            if p_f2 != "OFF":
+                pred_steps_list.append(f"  - Step 2: Then {p_d2} {p_f2} for {p_dur2}")
+
+        with c_s3:
+            p_d3 = st.selectbox("Step 3 Dose", ["10 mg", "15 mg", "5 mg"], key="sel_p_d3")
+            p_f3 = st.selectbox("Step 3 Freq", ["OD", "BD", "OFF"], key="sel_p_f3")
+            p_dur3 = st.selectbox("Step 3 Duration", ["5 days", "3 days", "7 days"], key="sel_p_dur3")
+            if p_f3 != "OFF":
+                pred_steps_list.append(f"  - Step 3: Then {p_d3} {p_f3} for {p_dur3}")
+
+        c_s4, c_s5 = st.columns(2)
+        with c_s4:
             p_d4 = st.selectbox("Step 4 Dose", ["5 mg", "10 mg"], key="sel_p_d4")
             p_f4 = st.selectbox("Step 4 Freq", ["OFF", "OD"], key="sel_p_f4")
-            p_dur4 = st.selectbox("Step 4 Duration", ["5 days", "3 days", "Then Stop/OFF"], key="sel_p_dur4")
+            p_dur4 = st.selectbox("Step 4 Duration", ["5 days", "3 days", "Then OFF"], key="sel_p_dur4")
+            if p_f4 != "OFF":
+                pred_steps_list.append(f"  - Step 4: Then {p_d4} {p_f4} for {p_dur4}")
 
-        pred_steps = []
-        if p_f1 != "OFF": pred_steps.append(f"Step 1: Prednisolone {p_d1} {p_f1} for {p_dur1}")
-        if p_f2 != "OFF": pred_steps.append(f"Step 2: Prednisolone {p_d2} {p_f2} for {p_dur2}")
-        if p_f3 != "OFF": pred_steps.append(f"Step 3: Prednisolone {p_d3} {p_f3} for {p_dur3}")
-        if p_f4 != "OFF": pred_steps.append(f"Step 4: Prednisolone {p_d4} {p_f4} for {p_dur4}")
-        else: pred_steps.append("Step 4: Then Stop/OFF")
-
-        pred_regimen_summary = f"Oral Prednisolone Tapering Schedule (Indication: {p_ind}):\n" + "\n".join(pred_steps)
+        pred_regimen_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(pred_steps_list)
         st.text_area("Oral Prednisolone Regimen Summary Box", value=pred_regimen_summary, height=130)
 
+    # Dexamethasone
     chk_d_reg = st.checkbox("Prescribe Oral Dexamethasone Regimen", key="chk_d_reg")
+    dexa_steps_list = []
     dexa_regimen_summary = ""
     if chk_d_reg:
-        st.markdown("**Oral Dexamethasone Tapering Steps:**")
-        cd1, cd2 = st.columns(2)
-        with cd1:
+        d_ind = st.text_input("Indication (Dexa)", value="Brain Edema / Flare", key="txt_d_ind")
+        st.markdown("**Configure Step-by-Step Steps:**")
+        
+        cd_1, cd_2 = st.columns(2)
+        with cd_1:
             d_d1 = st.selectbox("Step 1 Dose (Dexa)", ["6 mg", "8 mg", "4 mg", "2 mg"], key="sel_d_d1")
             d_f1 = st.selectbox("Step 1 Freq (Dexa)", ["OD", "BD", "OFF"], key="sel_d_f1")
-            d_dur1 = st.selectbox("Step 1 Duration (Dexa)", ["10 days", "5 days", "7 days"], key="sel_d_dur1")
-        with cd2:
-            d_d2 = st.selectbox("Step 2 Dose (Dexa)", ["2 mg", "4 mg", "OFF"], key="sel_d_d2")
+            d_dur1 = st.selectbox("Step 1 Duration (Dexa)", ["5 days", "3 days", "7 days", "10 days"], key="sel_d_dur1")
+            if d_f1 != "OFF":
+                dexa_steps_list.append(f"  - Step 1: Dexamethasone {d_d1} {d_f1} for {d_dur1}")
+
+        with cd_2:
+            d_d2 = st.selectbox("Step 2 Dose (Dexa)", ["4 mg", "2 mg", "1 mg"], key="sel_d_d2")
             d_f2 = st.selectbox("Step 2 Freq (Dexa)", ["OD", "OFF"], key="sel_d_f2")
-            d_dur2 = st.selectbox("Step 2 Duration (Dexa)", ["5 days", "3 days", "Then Stop/OFF"], key="sel_d_dur2")
+            d_dur2 = st.selectbox("Step 2 Duration (Dexa)", ["5 days", "3 days", "Then OFF"], key="sel_d_dur2")
+            if d_f2 != "OFF":
+                dexa_steps_list.append(f"  - Step 2: Then {d_d2} {d_f2} for {d_dur2}")
 
-        dexa_steps = []
-        if d_f1 != "OFF": dexa_steps.append(f"Step 1: Dexamethasone {d_d1} {d_f1} for {d_dur1}")
-        if d_f2 != "OFF": dexa_steps.append(f"Step 2: Dexamethasone {d_d2} {d_f2} for {d_dur2}")
-        else: dexa_steps.append("Step 2: Then Stop/OFF")
-
-        dexa_regimen_summary = "Oral Dexamethasone Tapering Schedule:\n" + "\n".join(dexa_steps)
+        dexa_regimen_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(dexa_steps_list)
         st.text_area("Oral Dexamethasone Regimen Summary Box", value=dexa_regimen_summary, height=110)
+
+
+
+
+
 
     # Live Medication Reconciliation Preview Box
     st.markdown("---")
     st.subheader("📋 Live Medication Reconciliation Preview")
     st.caption("⚡ Live preview of how your home medications & discharge prescriptions will appear in your Discharge Summary & Referral Letter:")
     
-    live_med_preview = "Master Pre-Admission / Home Medication Reconciliation List:\n"
-    if home_meds_list:
-        for hline in home_meds_list:
-            live_med_preview += f"{hline}\n"
-    else:
-        live_med_preview += "• Nil pre-admission home medications recorded.\n"
-
-    live_med_preview += "\nGroup A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
+    live_med_preview = "Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n"
     if continued_home_meds:
         for name, stat, reason in continued_home_meds:
             r_str = f" (Reason: {reason})" if reason else ""
             live_med_preview += f"• {name} — [{stat}]{r_str}\n"
     else:
-        live_med_preview += "• Nil pre-admission home medications continued or restarted.\n"
-
-    live_med_preview += "\nGroup B: Newly Initiated Discharge Medications:\n"
-    live_med_lines = []
-    m_cnt = 1
-    if m_panto: live_med_lines.append(f"{m_cnt}. Pantoprazole: {val_panto}"); m_cnt += 1
-    if m_caco3: live_med_lines.append(f"{m_cnt}. Calcium Carbonate: {val_caco3}"); m_cnt += 1
-    if m_rocal: live_med_lines.append(f"{m_cnt}. Rocaltrol: {val_rocal}"); m_cnt += 1
-    if m_sglt2: live_med_lines.append(f"{m_cnt}. SGLT2i: {val_sglt2}"); m_cnt += 1
-    if m_spiro: live_med_lines.append(f"{m_cnt}. Spironolactone: {val_spiro}"); m_cnt += 1
-    if m_fruse: live_med_lines.append(f"{m_cnt}. Frusemide: {val_fruse}"); m_cnt += 1
-    if m_amlo: live_med_lines.append(f"{m_cnt}. Amlodipine: {val_amlo}"); m_cnt += 1
-    if m_glyprin: live_med_lines.append(f"{m_cnt}. Glyprin / Aspirin: {val_glyprin}"); m_cnt += 1
-    if m_atorva: live_med_lines.append(f"{m_cnt}. Atorvastatin: {val_atorva}"); m_cnt += 1
-    if m_biso: live_med_lines.append(f"{m_cnt}. Bisoprolol: {val_biso}"); m_cnt += 1
-    if m_perin: live_med_lines.append(f"{m_cnt}. Perindopril: {val_perin}"); m_cnt += 1
-    if m_arni: live_med_lines.append(f"{m_cnt}. ARNI: {val_arni}"); m_cnt += 1
-    if m_metformin: live_med_lines.append(f"{m_cnt}. Metformin: {val_metformin}"); m_cnt += 1
-    if m_gliclazide: live_med_lines.append(f"{m_cnt}. Gliclazide: {val_gliclazide}"); m_cnt += 1
-    if m_insulin: live_med_lines.append(f"{m_cnt}. Insulin: {val_insulin}"); m_cnt += 1
-    if m_prazosin: live_med_lines.append(f"{m_cnt}. Prazosin: {val_prazosin}"); m_cnt += 1
-    if m_zincofer: live_med_lines.append(f"{m_cnt}. Zincofer: {val_zincofer}"); m_cnt += 1
-    if m_vit: live_med_lines.append(f"{m_cnt}. Vitamins: {val_vit}"); m_cnt += 1
-    if m_morphine: live_med_lines.append(f"{m_cnt}. Syp Morphine: {val_morphine}"); m_cnt += 1
-    if m_pcm: live_med_lines.append(f"{m_cnt}. Paracetamol: {val_pcm}"); m_cnt += 1
-    if med_custom: live_med_lines.append(f"• Additional Discharge Meds: {med_custom}")
-
-    if live_med_lines:
-        live_med_preview += "\n".join(live_med_lines) + "\n"
-    else:
-        live_med_preview += "• Nil newly initiated discharge medications selected.\n"
-
-    if chk_p_reg and pred_regimen_summary:
-        live_med_preview += f"\n{pred_regimen_summary}\n"
-    if chk_d_reg and dexa_regimen_summary:
-        live_med_preview += f"\n{dexa_regimen_summary}\n"
+        live_med_preview += "• Nil pre-admission home medications continued.\n"
 
     live_med_preview += "\nPre-Admission Medications Withheld / Discontinued:\n"
     if withheld_home_meds:
@@ -2022,14 +2055,22 @@ with tab6:
 
     summary_text += "\n[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]\n"
     
+    # Master Reconciliation List
+    summary_text += "Complete Pre-Admission / Home Medication Reconciliation List:\n"
+    if home_meds_list:
+        for hline in home_meds_list:
+            summary_text += f"{hline}\n"
+    else:
+        summary_text += "• Nil pre-admission home medications recorded.\n"
+
     # Group A: Continued / Adjusted Home Meds
-    summary_text += "Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n"
+    summary_text += "\nGroup A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
     if continued_home_meds:
         for name, stat, reason in continued_home_meds:
             r_str = f" (Reason/Notes: {reason})" if reason else ""
             summary_text += f"• {name} — [{stat}]{r_str}\n"
     else:
-        summary_text += "• Nil pre-admission home medications continued.\n"
+        summary_text += "• Nil pre-admission home medications continued or restarted.\n"
 
     # Group B: Newly Initiated Discharge Meds
     summary_text += "\nGroup B: Newly Initiated Discharge Medications:\n"
@@ -2290,13 +2331,20 @@ with tab6:
         add_sec_heading("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]")
         p_meds = doc.add_paragraph()
         
-        p_meds.add_run("Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n").bold = True
+        p_meds.add_run("Master Pre-Admission / Home Medication Reconciliation List:\n").bold = True
+        if home_meds_list:
+            for hline in home_meds_list:
+                p_meds.add_run(f"{hline}\n")
+        else:
+            p_meds.add_run("• Nil pre-admission home medications recorded.\n")
+
+        p_meds.add_run("\nGroup A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n").bold = True
         if continued_home_meds:
             for name, stat, reason in continued_home_meds:
                 r_str = f" (Reason/Notes: {reason})" if reason else ""
                 p_meds.add_run(f"• {name} — [{stat}]{r_str}\n")
         else:
-            p_meds.add_run("• Nil pre-admission home medications continued.\n")
+            p_meds.add_run("• Nil pre-admission home medications continued or restarted.\n")
 
         p_meds.add_run("\nGroup B: Newly Initiated Discharge Medications:\n").bold = True
         m_count = 1
@@ -2563,13 +2611,20 @@ with tab6:
         # Section 5
         story.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]", h_style))
         
-        m_pdf_text = "<b>Group A: Continued / Adjusted Pre-Admission (Home) Medications:</b><br/>"
+        m_pdf_text = "<b>Master Pre-Admission / Home Medication Reconciliation List:</b><br/>"
+        if home_meds_list:
+            for hline in home_meds_list:
+                m_pdf_text += f"{hline}<br/>"
+        else:
+            m_pdf_text += "• Nil pre-admission home medications recorded.<br/>"
+
+        m_pdf_text += "<br/><b>Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:</b><br/>"
         if continued_home_meds:
             for name, stat, reason in continued_home_meds:
                 r_str = f" (Reason: {reason})" if reason else ""
                 m_pdf_text += f"• {name} — [{stat}]{r_str}<br/>"
         else:
-            m_pdf_text += "• Nil pre-admission home medications continued.<br/>"
+            m_pdf_text += "• Nil pre-admission home medications continued or restarted.<br/>"
 
         m_pdf_text += "<br/><b>Group B: Newly Initiated Discharge Medications:</b><br/>"
         med_lines = []
@@ -2871,13 +2926,20 @@ with tab6:
         add_rsec_heading("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]")
         p_meds = rdoc.add_paragraph()
         
-        p_meds.add_run("Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n").bold = True
+        p_meds.add_run("Master Pre-Admission / Home Medication Reconciliation List:\n").bold = True
+        if home_meds_list:
+            for hline in home_meds_list:
+                p_meds.add_run(f"{hline}\n")
+        else:
+            p_meds.add_run("• Nil pre-admission home medications recorded.\n")
+
+        p_meds.add_run("\nGroup A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n").bold = True
         if continued_home_meds:
             for name, stat, reason in continued_home_meds:
                 r_str = f" (Reason/Notes: {reason})" if reason else ""
                 p_meds.add_run(f"• {name} — [{stat}]{r_str}\n")
         else:
-            p_meds.add_run("• Nil pre-admission home medications continued.\n")
+            p_meds.add_run("• Nil pre-admission home medications continued or restarted.\n")
 
         p_meds.add_run("\nGroup B: Newly Initiated Discharge Medications:\n").bold = True
         m_count = 1
