@@ -597,7 +597,7 @@ with tab3:
         chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
         so_vte_detail = ""
         if chk_so_vte:
-            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane (LMWH), "SC Heparin 5000 unit BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
+            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane (LMWH)", "SC Heparin 5000 unit BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
             
         chk_so_cardiac_mon = st.checkbox("Continuous Cardiac Telemetry / Monitoring", key="chk_so_cardiac_mon")
         chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", value=True, key="chk_so_io")
