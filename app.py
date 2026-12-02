@@ -703,7 +703,7 @@ with tab3:
     with col_rc2:
         resus_hd = st.checkbox("Acute Dialysis", key="chk_resus_hd")
         resus_inotropes = st.checkbox("Vasopressors/Inotropes", key="chk_resus_inotropes")
-        resus_ab = st.checkbox("Ab (Antibiotics)", key="chk_resus_ab")
+        resus_ab = st.checkbox("Antibiotics", key="chk_resus_ab")
     
     resus_notes = st.text_area("Remarks/Family Discussion/Future Direction of Care", value="", key="txt_resus_notes")
 
