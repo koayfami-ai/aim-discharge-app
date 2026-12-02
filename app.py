@@ -988,32 +988,39 @@ with tab4:
     # -------------------------------------------------------------
     # 🩸 SEPARATED TABLE 1: SERIAL ARTERIAL BLOOD GAS (ABG) FLOWSHEET
     # -------------------------------------------------------------
-    st.subheader("🩸 Serial Arterial Blood Gas (ABG) Flowsheet (Separated Table)")
-    st.caption("⚡ Columns match serial investigation dates. Customize timestamps below if ABG was drawn at specific times.")
+    st.subheader("🩸 Serial Arterial Blood Gas (ABG) Flowsheet (10-Column Table)")
+    st.caption("⚡ Enter up to 10 serial ABG timestamps and values below (e.g. ABG #1 to ABG #10). Columns with data will automatically compile into your exports.")
 
-    with st.expander("⏱️ Optional: Customize ABG Column Date/Time Headers", expanded=False):
+    with st.expander("⏱️ Optional: Customize ABG Date/Time Headers (10 Columns)", expanded=False):
+        st.markdown("**Draws #1 to #5:**")
         cabg1, cabg2, cabg3, cabg4, cabg5 = st.columns(5)
-        with cabg1:
-            abg_time_1 = st.text_input("ABG #1 Time/Date", value=date_adm_str, key="txt_abg_time_1")
-        with cabg2:
-            abg_time_2 = st.text_input("ABG #2 Time/Date", value=date_mid1_str, key="txt_abg_time_2")
-        with cabg3:
-            abg_time_3 = st.text_input("ABG #3 Time/Date", value=date_mid2_str, key="txt_abg_time_3")
-        with cabg4:
-            abg_time_4 = st.text_input("ABG #4 Time/Date", value=date_mid3_str, key="txt_abg_time_4")
-        with cabg5:
-            abg_time_5 = st.text_input("ABG #5 Time/Date", value=date_dis_str, key="txt_abg_time_5")
+        with cabg1: abg_time_1 = st.text_input("ABG #1", value="ABG #1", key="txt_abg_time_1")
+        with cabg2: abg_time_2 = st.text_input("ABG #2", value="ABG #2", key="txt_abg_time_2")
+        with cabg3: abg_time_3 = st.text_input("ABG #3", value="ABG #3", key="txt_abg_time_3")
+        with cabg4: abg_time_4 = st.text_input("ABG #4", value="ABG #4", key="txt_abg_time_4")
+        with cabg5: abg_time_5 = st.text_input("ABG #5", value="ABG #5", key="txt_abg_time_5")
 
-    if "txt_abg_time_1" not in st.session_state or not st.session_state.get("txt_abg_time_1"):
-        abg_time_1 = date_adm_str
-    if "txt_abg_time_2" not in st.session_state or not st.session_state.get("txt_abg_time_2"):
-        abg_time_2 = date_mid1_str
-    if "txt_abg_time_3" not in st.session_state or not st.session_state.get("txt_abg_time_3"):
-        abg_time_3 = date_mid2_str
-    if "txt_abg_time_4" not in st.session_state or not st.session_state.get("txt_abg_time_4"):
-        abg_time_4 = date_mid3_str
-    if "txt_abg_time_5" not in st.session_state or not st.session_state.get("txt_abg_time_5"):
-        abg_time_5 = date_dis_str
+        st.markdown("**Draws #6 to #10:**")
+        cabg6, cabg7, cabg8, cabg9, cabg10 = st.columns(5)
+        with cabg6: abg_time_6 = st.text_input("ABG #6", value="ABG #6", key="txt_abg_time_6")
+        with cabg7: abg_time_7 = st.text_input("ABG #7", value="ABG #7", key="txt_abg_time_7")
+        with cabg8: abg_time_8 = st.text_input("ABG #8", value="ABG #8", key="txt_abg_time_8")
+        with cabg9: abg_time_9 = st.text_input("ABG #9", value="ABG #9", key="txt_abg_time_9")
+        with cabg10: abg_time_10 = st.text_input("ABG #10", value="ABG #10", key="txt_abg_time_10")
+
+    abg_times = [
+        st.session_state.get("txt_abg_time_1", "ABG #1") or "ABG #1",
+        st.session_state.get("txt_abg_time_2", "ABG #2") or "ABG #2",
+        st.session_state.get("txt_abg_time_3", "ABG #3") or "ABG #3",
+        st.session_state.get("txt_abg_time_4", "ABG #4") or "ABG #4",
+        st.session_state.get("txt_abg_time_5", "ABG #5") or "ABG #5",
+        st.session_state.get("txt_abg_time_6", "ABG #6") or "ABG #6",
+        st.session_state.get("txt_abg_time_7", "ABG #7") or "ABG #7",
+        st.session_state.get("txt_abg_time_8", "ABG #8") or "ABG #8",
+        st.session_state.get("txt_abg_time_9", "ABG #9") or "ABG #9",
+        st.session_state.get("txt_abg_time_10", "ABG #10") or "ABG #10",
+    ]
+    abg_time_1, abg_time_2, abg_time_3, abg_time_4, abg_time_5, abg_time_6, abg_time_7, abg_time_8, abg_time_9, abg_time_10 = abg_times
 
     abg_params = [
         ("FiO2 (%)", "txt_abg_fio2"),
@@ -1028,17 +1035,14 @@ with tab4:
     abg_inputs = {}
 
     if entry_mode == "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)":
-        st.caption("💡 Tip: Enter ABG parameter values across columns for each draw.")
+        st.caption("💡 Tip: Enter ABG parameter values across 10 columns for each draw.")
         abg_grid_data = []
         for label, _ in abg_params:
-            abg_grid_data.append({
-                "Parameter": label,
-                abg_time_1: "",
-                abg_time_2: "",
-                abg_time_3: "",
-                abg_time_4: "",
-                abg_time_5: ""
-            })
+            row_dict = {"Parameter": label}
+            for t_lbl in abg_times:
+                row_dict[t_lbl] = ""
+            abg_grid_data.append(row_dict)
+            
         if pd is not None:
             df_abg_template = pd.DataFrame(abg_grid_data)
             edited_abg_df = st.data_editor(
@@ -1049,24 +1053,33 @@ with tab4:
             )
             for idx, row in edited_abg_df.iterrows():
                 p_name = str(row.get("Parameter", "")).strip()
-                v1 = str(row.get(abg_time_1, "")) if row.get(abg_time_1) is not None else ""
-                v2 = str(row.get(abg_time_2, "")) if row.get(abg_time_2) is not None else ""
-                v3 = str(row.get(abg_time_3, "")) if row.get(abg_time_3) is not None else ""
-                v4 = str(row.get(abg_time_4, "")) if row.get(abg_time_4) is not None else ""
-                v5 = str(row.get(abg_time_5, "")) if row.get(abg_time_5) is not None else ""
+                vals = []
+                for t_lbl in abg_times:
+                    v = str(row.get(t_lbl, "")) if row.get(t_lbl) is not None else ""
+                    vals.append(v)
                 if p_name:
-                    abg_inputs[p_name] = (v1, v2, v3, v4, v5)
+                    abg_inputs[p_name] = tuple(vals)
 
     if not abg_inputs or entry_mode == "💻 Desktop Grid (Individual Columns)":
         for label, key_prefix in abg_params:
             st.markdown(f"**{label}**")
+            st.caption("Draws #1 to #5:")
             c1, c2, c3, c4, c5 = st.columns(5)
             v1 = c1.text_input(f"{label} ({abg_time_1})", value="", key=f"{key_prefix}_1", label_visibility="collapsed")
             v2 = c2.text_input(f"{label} ({abg_time_2})", value="", key=f"{key_prefix}_2", label_visibility="collapsed")
             v3 = c3.text_input(f"{label} ({abg_time_3})", value="", key=f"{key_prefix}_3", label_visibility="collapsed")
             v4 = c4.text_input(f"{label} ({abg_time_4})", value="", key=f"{key_prefix}_4", label_visibility="collapsed")
             v5 = c5.text_input(f"{label} ({abg_time_5})", value="", key=f"{key_prefix}_5", label_visibility="collapsed")
-            abg_inputs[label] = (v1, v2, v3, v4, v5)
+            
+            st.caption("Draws #6 to #10:")
+            c6, c7, c8, c9, c10 = st.columns(5)
+            v6 = c6.text_input(f"{label} ({abg_time_6})", value="", key=f"{key_prefix}_6", label_visibility="collapsed")
+            v7 = c7.text_input(f"{label} ({abg_time_7})", value="", key=f"{key_prefix}_7", label_visibility="collapsed")
+            v8 = c8.text_input(f"{label} ({abg_time_8})", value="", key=f"{key_prefix}_8", label_visibility="collapsed")
+            v9 = c9.text_input(f"{label} ({abg_time_9})", value="", key=f"{key_prefix}_10", label_visibility="collapsed")
+            v10 = c10.text_input(f"{label} ({abg_time_10})", value="", key=f"{key_prefix}_10_custom", label_visibility="collapsed")
+            
+            abg_inputs[label] = (v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
 
     st.markdown("---")
 
@@ -1786,14 +1799,33 @@ with tab6:
     # Section 4: ABG + Labs
     summary_text += "[ 4. LABORATORY & DIAGNOSTIC TRENDS ]\n"
     
-    # Check if ABG has data
+    # Check if ABG has data & calculate active indices
+    abg_times = [
+        st.session_state.get("txt_abg_time_1", "ABG #1") or "ABG #1",
+        st.session_state.get("txt_abg_time_2", "ABG #2") or "ABG #2",
+        st.session_state.get("txt_abg_time_3", "ABG #3") or "ABG #3",
+        st.session_state.get("txt_abg_time_4", "ABG #4") or "ABG #4",
+        st.session_state.get("txt_abg_time_5", "ABG #5") or "ABG #5",
+        st.session_state.get("txt_abg_time_6", "ABG #6") or "ABG #6",
+        st.session_state.get("txt_abg_time_7", "ABG #7") or "ABG #7",
+        st.session_state.get("txt_abg_time_8", "ABG #8") or "ABG #8",
+        st.session_state.get("txt_abg_time_9", "ABG #9") or "ABG #9",
+        st.session_state.get("txt_abg_time_10", "ABG #10") or "ABG #10",
+    ]
     has_abg = any(v for vals in abg_inputs.values() for v in vals)
+    active_abg_indices = [i for i in range(10) if any(len(abg_inputs[lbl]) > i and abg_inputs[lbl][i] for lbl in abg_inputs)]
+    if not active_abg_indices and has_abg:
+        active_abg_indices = list(range(10))
+
     if has_abg:
         summary_text += f"Serial Arterial Blood Gas (ABG) Flowsheet:\n"
-        summary_text += f"{'Parameter':<18} | {abg_time_1:<10} | {abg_time_2:<10} | {abg_time_3:<10} | {abg_time_4:<10} | {abg_time_5:<10}\n"
-        summary_text += "-"*80 + "\n"
+        hdr_str = f"{'Parameter':<18} | " + " | ".join(f"{abg_times[i]:<10}" for i in active_abg_indices) + "\n"
+        summary_text += hdr_str
+        summary_text += "-"*len(hdr_str) + "\n"
         for label, vals in abg_inputs.items():
-            summary_text += f"{label:<18} | {vals[0]:<10} | {vals[1]:<10} | {vals[2]:<10} | {vals[3]:<10} | {vals[4]:<10}\n"
+            row_vals = [vals[i] if i < len(vals) else "" for i in active_abg_indices]
+            if any(row_vals):
+                summary_text += f"{label:<18} | " + " | ".join(f"{v:<10}" for v in row_vals) + "\n"
         summary_text += "\n"
 
     summary_text += f"Main Laboratory Flowsheet:\n"
@@ -2029,17 +2061,17 @@ with tab6:
         if has_abg:
             p_abg_hdr = doc.add_paragraph()
             p_abg_hdr.add_run("Serial Arterial Blood Gas (ABG) Flowsheet:").bold = True
-            t_abg = doc.add_table(rows=len(abg_inputs)+1, cols=6)
+            t_abg = doc.add_table(rows=len(abg_inputs)+1, cols=len(active_abg_indices)+1)
             t_abg.style = 'Table Grid'
-            abg_headers = ["Parameter", abg_time_1, abg_time_2, abg_time_3, abg_time_4, abg_time_5]
+            abg_headers = ["Parameter"] + [abg_times[i] for i in active_abg_indices]
             for idx, h in enumerate(abg_headers):
                 t_abg.rows[0].cells[idx].text = h
                 t_abg.rows[0].cells[idx].paragraphs[0].runs[0].bold = True
             
             for r_idx, (label, vals) in enumerate(abg_inputs.items(), start=1):
                 t_abg.rows[r_idx].cells[0].text = label
-                for c_idx in range(5):
-                    t_abg.rows[r_idx].cells[c_idx+1].text = vals[c_idx]
+                for c_idx, i in enumerate(active_abg_indices):
+                    t_abg.rows[r_idx].cells[c_idx+1].text = vals[i] if i < len(vals) else ""
             
             doc.add_paragraph()
 
@@ -2283,24 +2315,19 @@ with tab6:
         story.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", h_style))
         if has_abg:
             story.append(Paragraph("<b>Serial Arterial Blood Gas (ABG) Flowsheet:</b>", body_style))
+            col_w = max(30, int(430 / max(1, len(active_abg_indices))))
             abg_table_data = [[
-                Paragraph("<b>Parameter</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_1}</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_2}</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_3}</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_4}</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_5}</b>", table_hdr)
-            ]]
+                Paragraph("<b>Parameter</b>", table_hdr)
+            ] + [Paragraph(f"<b>{abg_times[i]}</b>", table_hdr) for i in active_abg_indices]]
+            
             for label, vals in abg_inputs.items():
-                abg_table_data.append([
-                    Paragraph(f"<b>{label}</b>", table_text),
-                    Paragraph(vals[0], table_text),
-                    Paragraph(vals[1], table_text),
-                    Paragraph(vals[2], table_text),
-                    Paragraph(vals[3], table_text),
-                    Paragraph(vals[4], table_text)
-                ])
-            t_abg_pdf = Table(abg_table_data, colWidths=[130, 80, 80, 80, 80, 80])
+                row_cells = [Paragraph(f"<b>{label}</b>", table_text)]
+                for i in active_abg_indices:
+                    v = vals[i] if i < len(vals) else ""
+                    row_cells.append(Paragraph(v, table_text))
+                abg_table_data.append(row_cells)
+                
+            t_abg_pdf = Table(abg_table_data, colWidths=[100] + [col_w] * len(active_abg_indices))
             t_abg_pdf.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
                 ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
@@ -2625,17 +2652,17 @@ with tab6:
         if has_abg:
             p_abg_hdr = rdoc.add_paragraph()
             p_abg_hdr.add_run("Serial Arterial Blood Gas (ABG) Flowsheet:").bold = True
-            t_abg = rdoc.add_table(rows=len(abg_inputs)+1, cols=6)
+            t_abg = rdoc.add_table(rows=len(abg_inputs)+1, cols=len(active_abg_indices)+1)
             t_abg.style = 'Table Grid'
-            abg_headers = ["Parameter", abg_time_1, abg_time_2, abg_time_3, abg_time_4, abg_time_5]
+            abg_headers = ["Parameter"] + [abg_times[i] for i in active_abg_indices]
             for idx, h in enumerate(abg_headers):
                 t_abg.rows[0].cells[idx].text = h
                 t_abg.rows[0].cells[idx].paragraphs[0].runs[0].bold = True
             
             for r_idx, (label, vals) in enumerate(abg_inputs.items(), start=1):
                 t_abg.rows[r_idx].cells[0].text = label
-                for c_idx in range(5):
-                    t_abg.rows[r_idx].cells[c_idx+1].text = vals[c_idx]
+                for c_idx, i in enumerate(active_abg_indices):
+                    t_abg.rows[r_idx].cells[c_idx+1].text = vals[i] if i < len(vals) else ""
             
             rdoc.add_paragraph()
 
@@ -2874,24 +2901,19 @@ with tab6:
         rstory.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", rh_style))
         if has_abg:
             rstory.append(Paragraph("<b>Serial Arterial Blood Gas (ABG) Flowsheet:</b>", body_style))
+            col_w = max(30, int(430 / max(1, len(active_abg_indices))))
             abg_table_data = [[
-                Paragraph("<b>Parameter</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_1}</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_2}</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_3}</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_4}</b>", table_hdr),
-                Paragraph(f"<b>{abg_time_5}</b>", table_hdr)
-            ]]
+                Paragraph("<b>Parameter</b>", table_hdr)
+            ] + [Paragraph(f"<b>{abg_times[i]}</b>", table_hdr) for i in active_abg_indices]]
+            
             for label, vals in abg_inputs.items():
-                abg_table_data.append([
-                    Paragraph(f"<b>{label}</b>", table_text),
-                    Paragraph(vals[0], table_text),
-                    Paragraph(vals[1], table_text),
-                    Paragraph(vals[2], table_text),
-                    Paragraph(vals[3], table_text),
-                    Paragraph(vals[4], table_text)
-                ])
-            rt_abg_pdf = Table(abg_table_data, colWidths=[130, 80, 80, 80, 80, 80])
+                row_cells = [Paragraph(f"<b>{label}</b>", table_text)]
+                for i in active_abg_indices:
+                    v = vals[i] if i < len(vals) else ""
+                    row_cells.append(Paragraph(v, table_text))
+                abg_table_data.append(row_cells)
+                
+            rt_abg_pdf = Table(abg_table_data, colWidths=[100] + [col_w] * len(active_abg_indices))
             rt_abg_pdf.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
                 ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
