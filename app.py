@@ -1591,6 +1591,8 @@ with tab6:
         return target.getvalue()
 
     def generate_pdf():
+        if not HAS_REPORTLAB:
+            return None
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=30, rightMargin=30, topMargin=30, bottomMargin=30)
         styles = getSampleStyleSheet()
