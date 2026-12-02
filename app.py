@@ -1636,7 +1636,6 @@ with tab6:
     if chk_so_cardiac_mon: so_summary_items.append("• Monitoring: Continuous Cardiac Telemetry")
     if chk_so_io: so_summary_items.append("• Nursing: Strict Input / Output (I/O) Charting")
     if chk_so_weight: so_summary_items.append("• Nursing: Daily Weight Monitoring")
-    if chk_so_fluid_res: so_summary_items.append(f"• Fluid Restriction: {so_fluid_res_amount}")
     if so_notes: so_summary_items.append(f"• Additional Orders/Remarks: {so_notes}")
     
     standing_orders_summary = "Standard Ward Care Orders (Individualised):\n" + "\n".join(so_summary_items) if so_summary_items else ""
