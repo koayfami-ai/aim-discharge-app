@@ -2,3 +2,6 @@
 
 streamlit
 Python-docx
+reportlab
+Pillow
+pandas
