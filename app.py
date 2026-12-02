@@ -537,7 +537,7 @@ with tab3:
     st.subheader("Main Presentation & Acute Interventions")
     presentation = st.text_area("Main Presentation & Associated Symptoms/Signs", value="", key="txt_presentation")
         
-    st.markdown("#### 🚑 Initial Acute Interventions")
+    st.markdown("#### 🚑 Acute Interventions")
     col_int1, col_int2 = st.columns(2)
     with col_int1:
         int_o2 = st.text_input("Oxygen Therapy", value="", key="txt_int_o2")
@@ -549,7 +549,7 @@ with tab3:
 
     with col_int2:
         st.markdown("**Bedside Scan (POCUS)**")
-        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Others"], key="sel_ed_pocus_by")
+        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team", "Primary Care / Klinik Kesihatan", "Others"], key="sel_ed_pocus_by")
         txt_ed_pocus_by_custom = st.text_input("Specify Performer Name/Team (Optional)", value="", key="txt_ed_pocus_by_custom")
         ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
         
@@ -597,16 +597,12 @@ with tab3:
         chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
         so_vte_detail = ""
         if chk_so_vte:
-            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
+            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane (LMWH), "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
             
         chk_so_cardiac_mon = st.checkbox("Continuous Cardiac Telemetry / Monitoring", key="chk_so_cardiac_mon")
         chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", value=True, key="chk_so_io")
         chk_so_weight = st.checkbox("Daily Weight Monitoring Protocol", key="chk_so_weight")
         
-        chk_so_fluid_res = st.checkbox("Fluid Restriction Protocol", key="chk_so_fluid_res")
-        so_fluid_res_amount = ""
-        if chk_so_fluid_res:
-            so_fluid_res_amount = st.selectbox("Daily Fluid Limit", ["1.0 L/day", "1.2 L/day", "1.5 L/day", "2.0 L/day"], key="sel_so_fluid_res_amount")
 
     so_notes = st.text_input("Additional Standing Orders / Nursing Care Remarks", value="", key="txt_so_notes", placeholder="e.g. Target SBP 110-130 mmHg, SpO2 92-96%, call HO if urine <30ml/hr")
 
@@ -658,7 +654,7 @@ with tab3:
             mero_comp = mero_c_dt.strftime("%d/%m/%Y") if mero_c_dt else ""
             inmed_list.append(f"• IV Meropenem {mero_dose} {mero_freq} [Started: {mero_start if mero_start else 'N/A'} | Completed: {mero_comp if mero_comp else 'N/A'}]")
 
-        # 4. Tazosin
+        # 4. IV Tazosin
         chk_tazo = st.checkbox("Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
         if chk_tazo:
             c_d, c_f = st.columns(2)
@@ -671,7 +667,7 @@ with tab3:
             tazo_comp = tazo_c_dt.strftime("%d/%m/%Y") if tazo_c_dt else ""
             inmed_list.append(f"• Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
 
-        # 5. Cefepime
+        # 5. IV Cefepime
         chk_cefep = st.checkbox("Cefepime", key="chk_in_cefep")
         if chk_cefep:
             c_d, c_f = st.columns(2)
@@ -684,7 +680,7 @@ with tab3:
             cefep_comp = cefep_c_dt.strftime("%d/%m/%Y") if cefep_c_dt else ""
             inmed_list.append(f"• Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
 
-        # 6. Ceftriaxone
+        # 6. IV Ceftriaxone
         chk_ceftri = st.checkbox("Ceftriaxone", key="chk_in_ceftri")
         if chk_ceftri:
             c_d, c_f = st.columns(2)
@@ -697,7 +693,7 @@ with tab3:
             ceftri_comp = ceftri_c_dt.strftime("%d/%m/%Y") if ceftri_c_dt else ""
             inmed_list.append(f"• Ceftriaxone {ceftri_dose} {ceftri_freq} [Started: {ceftri_start if ceftri_start else 'N/A'} | Completed: {ceftri_comp if ceftri_comp else 'N/A'}]")
 
-        # 7. Fortum
+        # 7. IV Fortum
         chk_fortum = st.checkbox("IV Fortum (Ceftazidime)", key="chk_in_fortum")
         if chk_fortum:
             c_d, c_f = st.columns(2)
@@ -711,8 +707,8 @@ with tab3:
             inmed_list.append(f"• IV Fortum (Ceftazidime) {fortum_dose} {fortum_freq} [Started: {fortum_start if fortum_start else 'N/A'} | Completed: {fortum_comp if fortum_comp else 'N/A'}]")
 
     with ci_2:
-        # 8. Ciprofloxacin
-        chk_cipro = st.checkbox("Ciprofloxacin", key="chk_in_cipro")
+        # 8. IV Ciprofloxacin
+        chk_cipro = st.checkbox("IV Ciprofloxacin", key="chk_in_cipro")
         if chk_cipro:
             c_d, c_f = st.columns(2)
             cipro_dose = c_d.selectbox("Dose", ["200 mg", "400 mg", "500 mg"], key="sel_in_cipro_d")
@@ -725,7 +721,7 @@ with tab3:
             inmed_list.append(f"• Ciprofloxacin {cipro_dose} {cipro_freq} [Started: {cipro_start if cipro_start else 'N/A'} | Completed: {cipro_comp if cipro_comp else 'N/A'}]")
 
         # 9. Azithromycin
-        chk_azith = st.checkbox("Azithromycin", key="chk_in_azith")
+        chk_azith = st.checkbox("IV/Oral Azithromycin", key="chk_in_azith")
         if chk_azith:
             c_d, c_f = st.columns(2)
             azith_dose = c_d.selectbox("Dose", ["250 mg", "500 mg"], key="sel_in_azith_d")
@@ -738,7 +734,7 @@ with tab3:
             inmed_list.append(f"• Azithromycin {azith_dose} ({azith_dur}) [Started: {azith_start if azith_start else 'N/A'} | Completed: {azith_comp if azith_comp else 'N/A'}]")
 
         # 10. Clindamycin
-        chk_clinda = st.checkbox("Clindamycin", key="chk_in_clinda")
+        chk_clinda = st.checkbox("IV Clindamycin", key="chk_in_clinda")
         if chk_clinda:
             c_d, c_f = st.columns(2)
             clinda_dose = c_d.selectbox("Dose", ["300 mg", "600 mg"], key="sel_in_clinda_d")
@@ -789,27 +785,29 @@ with tab3:
             pantoin_comp = pantoin_c_dt.strftime("%d/%m/%Y") if pantoin_c_dt else ""
             inmed_list.append(f"• IV Pantoprazole {pantoin_dose} {pantoin_freq} [Started: {pantoin_start if pantoin_start else 'N/A'} | Completed: {pantoin_comp if pantoin_comp else 'N/A'}]")
 
-        # 14. IV GTN
-        chk_gtnin = st.checkbox("IV GTN Infusion", key="chk_in_gtn")
-        if chk_gtnin:
-            c_s, c_c = st.columns(2)
-            gtnin_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_s")
-            gtnin_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_c")
-            gtnin_start = gtnin_s_dt.strftime("%d/%m/%Y") if gtnin_s_dt else ""
-            gtnin_comp = gtnin_c_dt.strftime("%d/%m/%Y") if gtnin_c_dt else ""
-            inmed_list.append(f"• IV GTN Infusion [Started: {gtnin_start if gtnin_start else 'N/A'} | Completed: {gtnin_comp if gtnin_comp else 'N/A'}]")
-
-        # 15. Nebuliser Salbutamol
+      
+        # 14. Nebuliser Salbutamol
         chk_salb = st.checkbox("Nebuliser Salbutamol / Combivent", key="chk_in_salb")
         if chk_salb:
-            c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
+            c_f = st.selectbox("Freq", [" hrly", "2 hrly", "4 hrly", "PRN", "STAT"], key="sel_in_salb_f")
             c_s, c_c = st.columns(2)
             salb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_salb_s")
             salb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_salb_c")
             salb_start = salb_s_dt.strftime("%d/%m/%Y") if salb_s_dt else ""
             salb_comp = salb_c_dt.strftime("%d/%m/%Y") if salb_c_dt else ""
             inmed_list.append(f"• Nebuliser Salbutamol {c_f} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
-
+       
+       # 14. Nebuliser Combivent
+        chk_comb = st.checkbox("Nebuliser Combivent", key="chk_in_comb")
+        if chk_comb:
+            c_f = st.selectbox("Freq", ["4 hrly", "PRN", "STAT"], key="sel_in_comb_f")
+            c_s, c_c = st.columns(2)
+            comb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_comb_s")
+            comb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_comb_c")
+            comb_start = comb_s_dt.strftime("%d/%m/%Y") if comb_s_dt else ""
+            comb_comp = comb_c_dt.strftime("%d/%m/%Y") if comb_c_dt else ""
+            inmed_list.append(f"• Nebuliser Combivent {c_f} [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
+            
         # 16. Neb Combivent
         chk_comb = st.checkbox("Nebuliser Pulmicort (Budesonide)", key="chk_in_pulm")
         if chk_comb:
@@ -986,7 +984,7 @@ with tab4:
     )
 
     # -------------------------------------------------------------
-    # 🩸 SEPARATED TABLE 1: SERIAL ARTERIAL BLOOD GAS (ABG) FLOWSHEET
+    # 🩸 TABLE 1: SERIAL ARTERIAL BLOOD GAS (ABG) FLOWSHEET
     # -------------------------------------------------------------
     st.subheader("🩸 Serial Arterial Blood Gas (ABG) Flowsheet (10-Column Table)")
     st.caption("⚡ Enter up to 10 serial ABG timestamps and values below (e.g. ABG #1 to ABG #10). Columns with data will automatically compile into your exports.")
