@@ -80,7 +80,7 @@ def _unpack_lab_input(item):
         return vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6]
 
 st.set_page_config(
-    page_title="AIM Rapid Review Clinic Discharge Summary",
+    page_title="AIM Rapid Review Clinic Discharge & Referral Portal v48",
     page_icon="🏥",
     layout="wide"
 )
@@ -533,31 +533,33 @@ with tab2:
 
 with tab3:
     st.header("3. Ward Clinical Progress, POCUS & Resuscitation Directives")
-    st.subheader("Main Presentation & Acute Interventions")
+    
+    st.subheader("Main Presentation & ED / Primary Care Acute Interventions")
     presentation = st.text_area("Main Presentation & Associated Symptoms/Signs", value="", key="txt_presentation")
         
+    st.markdown("#### 🚑 Emergency Department (ED) / Primary Care Acute Interventions")
     col_int1, col_int2 = st.columns(2)
     with col_int1:
-        int_o2 = st.text_input("Acute Oxygen Therapy Given", value="", key="txt_int_o2")
-        int_o2_remarks = st.text_input("O2 Therapy Remarks", value="", key="txt_int_o2_remarks", placeholder="e.g. Started in ED, weaned to RA in ward")
-        int_fluid = st.text_input("Fluid Bolus", value="", key="txt_int_fluid")
-        int_fluid_remarks = st.text_input("Fluid Bolus Remarks", value="", key="txt_int_fluid_remarks", placeholder="e.g. 500ml ED + 500ml Ward")
-        int_inotropes = st.text_input("Inotropes/Vasopressors (Acute)", value="", key="txt_int_inotropes")
-        int_inotropes_acute_remarks = st.text_input("Acute Inotropes Remarks", value="", key="txt_int_inotropes_acute_remarks", placeholder="e.g. Noradrenaline initiated in ED, stopped on Day 1")
+        int_o2 = st.text_input("Oxygen Therapy (ED / Pre-Ward)", value="", key="txt_int_o2")
+        int_o2_remarks = st.text_input("ED Oxygen Therapy Remarks", value="", key="txt_int_o2_remarks", placeholder="e.g. Started on HFNC 60L 0.6 in ED, weaned to RA in ward")
+        int_fluid = st.text_input("Fluid Bolus (ED / Pre-Ward)", value="", key="txt_int_fluid")
+        int_fluid_remarks = st.text_input("ED Fluid Bolus Remarks", value="", key="txt_int_fluid_remarks", placeholder="e.g. 500ml Normal Saline in ED")
+        int_inotropes = st.text_input("Inotropes / Vasopressors (ED / Pre-Ward)", value="", key="txt_int_inotropes")
+        int_inotropes_acute_remarks = st.text_input("ED Inotropes Remarks", value="", key="txt_int_inotropes_acute_remarks", placeholder="e.g. Noradrenaline initiated in ED, stopped on Day 1")
 
     with col_int2:
-        int_scan_loc = st.selectbox("Bedside Scan Location / Setting", ["Bedside Scan in ED", "Bedside Scan in Ward", "Scans Done in Both ED & Ward", "Formal Radiology Ultrasound"], key="sel_int_scan_loc")
-        int_scan_by = st.text_input("Scan Performed By (Dr/Team)", value="", key="txt_int_scan_by")
-        ed_scan_findings = st.text_area("ED Bedside Scan Findings (if done in ED)", value="", key="txt_ed_scan_findings", placeholder="e.g. ED POCUS: Bilateral B-lines at lung bases, IVC 2.1cm non-collapsible")
-        ward_scan_findings = st.text_area("Ward Bedside / POCUS Scan Findings", value="", key="txt_ward_scan_findings", placeholder="e.g. Ward POCUS: Mild pericardial effusion, LVEF ~35%, no pleural effusion")
-        scan_remarks = st.text_input("Scan Remarks & Sonographer/Clinical Notes", value="", key="txt_scan_remarks")
-        int_scan_findings = f"Location: {int_scan_loc} | ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'} | Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'({scan_remarks})' if scan_remarks else ''}"
+        st.markdown("**ED / Primary Care Bedside Scan (POCUS)**")
+        ed_pocus_by = st.selectbox("POCUS Performed By (ED / Primary Care)", ["ED Team", "Med Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Other Doctor"], key="sel_ed_pocus_by")
+        txt_ed_pocus_by_custom = st.text_input("Specify Performer Name/Team (Optional)", value="", key="txt_ed_pocus_by_custom")
+        ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
+        
+        ed_scan_findings = st.text_area("ED / Pre-Ward Bedside Scan Findings", value="", key="txt_ed_scan_findings", placeholder="e.g. Bilateral B-lines at lung bases, IVC 2.1cm non-collapsible, no pericardial effusion")
 
     st.subheader("Ward Clinical Progress & Hemodynamic Monitoring")
     col_prog1, col_prog2 = st.columns(2)
     with col_prog1:
-        max_o2_modality = st.selectbox("Highest Oxygenation", ["Room Air", "Nasal Cannula", "High Flow Mask (HFM)", "HFNC", "CPAP / BiPAP", "Invasive Mechanical Ventilation"], key="sel_max_o2")
-        max_fio2 = st.text_input("Highest FiO2 %", value="", key="txt_max_fio2")
+        max_o2_modality = st.selectbox("Highest Oxygenation in Ward", ["Room Air", "Nasal Cannula", "High Flow Mask (HFM)", "HFNC", "CPAP / BiPAP", "Invasive Mechanical Ventilation"], key="sel_max_o2")
+        max_fio2 = st.text_input("Highest FiO2 % in Ward", value="", key="txt_max_fio2")
         o2_duration = st.text_input("Duration of High Flow Oxygenation (HFNC/NIV/IMV)", value="", key="txt_o2_duration")
 
     with col_prog2:
@@ -572,35 +574,39 @@ with tab3:
             key="mult_inotropes_ward"
         )
         inotropes_remarks = st.text_input(
-            "Inotropes / Vasopressors Remarks (Max Dose, Duration & Off Date)",
+            "Ward Inotropes / Vasopressors Remarks (Max Dose, Duration & Off Date)",
             value="",
             key="txt_inotropes_remarks",
             placeholder="e.g. Max Noradrenaline 0.2 mcg/kg/min, weaned off 16/10/2026"
         )
 
-    st.subheader("Standing Orders & Ward Routine Care Protocols")
+    st.subheader("Standard Ward Care (To be Individualised)")
+    st.caption("⚙️ Configure routine ward protocols and nursing targets for this patient.")
     col_so1, col_so2 = st.columns(2)
     with col_so1:
-        chk_so_vte = st.checkbox("VTE / DVT Prophylaxis Order", key="chk_so_vte")
+        txt_so_fluid_balance_aim = st.text_input("Fluid Balance Aim (e.g. Target Neutral / -500ml/24h)", value="Target Neutral (0 ml/24h)", key="txt_so_fluid_balance_aim")
+        chk_so_salt = st.checkbox("Low Salt / Cardiac Diet Protocol", value=True, key="chk_so_salt")
+        chk_so_dm_diet = st.checkbox("Diabetic (DM) Diet Protocol", key="chk_so_dm_diet")
+        
+        chk_so_cbg = st.checkbox("DXT / Reflo Monitoring Protocol", value=True, key="chk_so_cbg")
+        txt_so_dxt_target = ""
+        if chk_so_cbg:
+            txt_so_dxt_target = st.text_input("DXT / Reflo Monitoring Target (mmol/L)", value="4.0 - 10.0 mmol/L", key="txt_so_dxt_target")
+
+    with col_so2:
+        chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
         so_vte_detail = ""
         if chk_so_vte:
-            so_vte_detail = st.selectbox("VTE Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
+            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
             
-        chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", key="chk_so_io")
+        chk_so_cardiac_mon = st.checkbox("Continuous Cardiac Telemetry / Monitoring", key="chk_so_cardiac_mon")
+        chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", value=True, key="chk_so_io")
+        chk_so_weight = st.checkbox("Daily Weight Monitoring Protocol", key="chk_so_weight")
         
         chk_so_fluid_res = st.checkbox("Fluid Restriction Protocol", key="chk_so_fluid_res")
         so_fluid_res_amount = ""
         if chk_so_fluid_res:
             so_fluid_res_amount = st.selectbox("Daily Fluid Limit", ["1.0 L/day", "1.2 L/day", "1.5 L/day", "2.0 L/day"], key="sel_so_fluid_res_amount")
-
-    with col_so2:
-        chk_so_salt = st.checkbox("Low Salt / Cardiac Diet Protocol", key="chk_so_salt")
-        chk_so_weight = st.checkbox("Daily Weight Monitoring Protocol", key="chk_so_weight")
-        
-        chk_so_cbg = st.checkbox("Capillary Blood Glucose (CBG) Monitoring", key="chk_so_cbg")
-        so_cbg_freq = ""
-        if chk_so_cbg:
-            so_cbg_freq = st.selectbox("CBG Frequency", ["QID (AC & ON)", "TDS (Pre-meals)", "BD (AC)", "PRN / Symptomatic", "Sliding Scale Insulin Protocol"], key="sel_so_cbg_freq")
 
     so_notes = st.text_input("Additional Standing Orders / Nursing Care Remarks", value="", key="txt_so_notes", placeholder="e.g. Target SBP 110-130 mmHg, SpO2 92-96%, call HO if urine <30ml/hr")
 
@@ -704,52 +710,52 @@ with tab3:
             fortum_comp = fortum_c_dt.strftime("%d/%m/%Y") if fortum_c_dt else ""
             inmed_list.append(f"• IV Fortum (Ceftazidime) {fortum_dose} {fortum_freq} [Started: {fortum_start if fortum_start else 'N/A'} | Completed: {fortum_comp if fortum_comp else 'N/A'}]")
 
-        # 8. Cipro
-        chk_cipro = st.checkbox("IV Ciprofloxacin (Cipro)", key="chk_in_cipro")
+    with ci_2:
+        # 8. Ciprofloxacin
+        chk_cipro = st.checkbox("Ciprofloxacin", key="chk_in_cipro")
         if chk_cipro:
             c_d, c_f = st.columns(2)
-            cipro_dose = c_d.selectbox("Dose", ["400 mg"], key="sel_in_cipro_d")
-            cipro_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_cipro_f")
+            cipro_dose = c_d.selectbox("Dose", ["200 mg", "400 mg", "500 mg"], key="sel_in_cipro_d")
+            cipro_freq = c_f.selectbox("Freq", ["BD", "OD"], key="sel_in_cipro_f")
             c_s, c_c = st.columns(2)
             cipro_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cipro_s")
             cipro_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cipro_c")
             cipro_start = cipro_s_dt.strftime("%d/%m/%Y") if cipro_s_dt else ""
             cipro_comp = cipro_c_dt.strftime("%d/%m/%Y") if cipro_c_dt else ""
-            inmed_list.append(f"• IV Ciprofloxacin (Cipro) {cipro_dose} {cipro_freq} [Started: {cipro_start if cipro_start else 'N/A'} | Completed: {cipro_comp if cipro_comp else 'N/A'}]")
+            inmed_list.append(f"• Ciprofloxacin {cipro_dose} {cipro_freq} [Started: {cipro_start if cipro_start else 'N/A'} | Completed: {cipro_comp if cipro_comp else 'N/A'}]")
 
-    with ci_2:
-        # 9. IV Clindamycin
-        chk_clinda = st.checkbox("IV Clindamycin", key="chk_in_clinda")
+        # 9. Azithromycin
+        chk_azith = st.checkbox("Azithromycin", key="chk_in_azith")
+        if chk_azith:
+            c_d, c_f = st.columns(2)
+            azith_dose = c_d.selectbox("Dose", ["250 mg", "500 mg"], key="sel_in_azith_d")
+            azith_dur = c_f.selectbox("Duration", ["3 days", "5 days"], key="sel_in_azith_dur")
+            c_s, c_c = st.columns(2)
+            azith_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_azith_s")
+            azith_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_azith_c")
+            azith_start = azith_s_dt.strftime("%d/%m/%Y") if azith_s_dt else ""
+            azith_comp = azith_c_dt.strftime("%d/%m/%Y") if azith_c_dt else ""
+            inmed_list.append(f"• Azithromycin {azith_dose} ({azith_dur}) [Started: {azith_start if azith_start else 'N/A'} | Completed: {azith_comp if azith_comp else 'N/A'}]")
+
+        # 10. Clindamycin
+        chk_clinda = st.checkbox("Clindamycin", key="chk_in_clinda")
         if chk_clinda:
             c_d, c_f = st.columns(2)
-            clinda_dose = c_d.selectbox("Dose", ["300 mg", "600 mg", "900 mg"], key="sel_in_clinda_d")
-            clinda_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_clinda_f")
+            clinda_dose = c_d.selectbox("Dose", ["300 mg", "600 mg"], key="sel_in_clinda_d")
+            clinda_freq = c_f.selectbox("Freq", ["TDS", "QID"], key="sel_in_clinda_f")
             c_s, c_c = st.columns(2)
             clinda_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_clinda_s")
             clinda_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_clinda_c")
             clinda_start = clinda_s_dt.strftime("%d/%m/%Y") if clinda_s_dt else ""
             clinda_comp = clinda_c_dt.strftime("%d/%m/%Y") if clinda_c_dt else ""
-            inmed_list.append(f"• IV Clindamycin {clinda_dose} {clinda_freq} [Started: {clinda_start if clinda_start else 'N/A'} | Completed: {clinda_comp if clinda_comp else 'N/A'}]")
+            inmed_list.append(f"• Clindamycin {clinda_dose} {clinda_freq} [Started: {clinda_start if clinda_start else 'N/A'} | Completed: {clinda_comp if clinda_comp else 'N/A'}]")
 
-        # 10. Acyclovir
-        chk_acyclo = st.checkbox("IV Acyclovir", key="chk_in_acyclo")
-        if chk_acyclo:
-            c_d, c_f = st.columns(2)
-            acyclo_dose = c_d.selectbox("Dose", ["500 mg"], key="sel_in_acyclo_d")
-            acyclo_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_acyclo_f")
-            c_s, c_c = st.columns(2)
-            acyclo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_acyclo_s")
-            acyclo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_acyclo_c")
-            acyclo_start = acyclo_s_dt.strftime("%d/%m/%Y") if acyclo_s_dt else ""
-            acyclo_comp = acyclo_c_dt.strftime("%d/%m/%Y") if acyclo_c_dt else ""
-            inmed_list.append(f"• IV Acyclovir {acyclo_dose} {acyclo_freq} [Started: {acyclo_start if acyclo_start else 'N/A'} | Completed: {acyclo_comp if acyclo_comp else 'N/A'}]")
-
-        # 11. Hydrocortisone
+        # 11. IV Hydrocortisone
         chk_hcort = st.checkbox("IV Hydrocortisone", key="chk_in_hcort")
         if chk_hcort:
             c_d, c_f = st.columns(2)
-            hcort_dose = c_d.selectbox("Dose", ["50 mg", "100 mg"], key="sel_in_hcort_d")
-            hcort_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_in_hcort_f")
+            hcort_dose = c_d.selectbox("Dose", ["50 mg", "100 mg", "200 mg"], key="sel_in_hcort_d")
+            hcort_freq = c_f.selectbox("Freq", ["QID", "TDS", "BD", "OD"], key="sel_in_hcort_f")
             c_s, c_c = st.columns(2)
             hcort_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_hcort_s")
             hcort_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_hcort_c")
@@ -757,12 +763,12 @@ with tab3:
             hcort_comp = hcort_c_dt.strftime("%d/%m/%Y") if hcort_c_dt else ""
             inmed_list.append(f"• IV Hydrocortisone {hcort_dose} {hcort_freq} [Started: {hcort_start if hcort_start else 'N/A'} | Completed: {hcort_comp if hcort_comp else 'N/A'}]")
 
-        # 12. Dexa
-        chk_dexa_in = st.checkbox("IV Dexamethasone", key="chk_in_dexa")
-        if chk_dexa_in:
+        # 12. IV Dexa
+        chk_dexain = st.checkbox("IV Dexamethasone", key="chk_in_dexain")
+        if chk_dexain:
             c_d, c_f = st.columns(2)
-            dexain_dose = c_d.selectbox("Dose", ["2 mg", "4 mg", "6 mg", "8 mg"], key="sel_in_dexain_d")
-            dexain_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_dexain_f")
+            dexain_dose = c_d.selectbox("Dose", ["4 mg", "6 mg", "8 mg"], key="sel_in_dexain_d")
+            dexain_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_dexain_f")
             c_s, c_c = st.columns(2)
             dexain_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_dexain_s")
             dexain_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_dexain_c")
@@ -771,97 +777,64 @@ with tab3:
             inmed_list.append(f"• IV Dexamethasone {dexain_dose} {dexain_freq} [Started: {dexain_start if dexain_start else 'N/A'} | Completed: {dexain_comp if dexain_comp else 'N/A'}]")
 
         # 13. IV Pantoprazole
-        chk_panto_in = st.checkbox("IV Pantoprazole", key="chk_in_panto")
-        if chk_panto_in:
+        chk_pantoin = st.checkbox("IV Pantoprazole", key="chk_in_panto")
+        if chk_pantoin:
             c_d, c_f = st.columns(2)
-            panto_in_dose = c_d.selectbox("Dose", ["40 mg", "80 mg"], key="sel_in_panto_d")
-            panto_in_freq = c_f.selectbox("Freq", ["OD", "BD", "Continuous Infusion"], key="sel_in_panto_f")
+            pantoin_dose = c_d.selectbox("Dose", ["40 mg", "80 mg"], key="sel_in_panto_d")
+            pantoin_freq = c_f.selectbox("Freq", ["OD", "BD", "Infusion"], key="sel_in_panto_f")
             c_s, c_c = st.columns(2)
-            panto_in_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_panto_s")
-            panto_in_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_panto_c")
-            panto_in_start = panto_in_s_dt.strftime("%d/%m/%Y") if panto_in_s_dt else ""
-            panto_in_comp = panto_in_c_dt.strftime("%d/%m/%Y") if panto_in_c_dt else ""
-            inmed_list.append(f"• IV Pantoprazole {panto_in_dose} {panto_in_freq} [Started: {panto_in_start if panto_in_start else 'N/A'} | Completed: {panto_in_comp if panto_in_comp else 'N/A'}]")
+            pantoin_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_panto_s")
+            pantoin_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_panto_c")
+            pantoin_start = pantoin_s_dt.strftime("%d/%m/%Y") if pantoin_s_dt else ""
+            pantoin_comp = pantoin_c_dt.strftime("%d/%m/%Y") if pantoin_c_dt else ""
+            inmed_list.append(f"• IV Pantoprazole {pantoin_dose} {pantoin_freq} [Started: {pantoin_start if pantoin_start else 'N/A'} | Completed: {pantoin_comp if pantoin_comp else 'N/A'}]")
 
-        # 14. IV Azithromycin
-        chk_azith = st.checkbox("IV Azithromycin", key="chk_in_azith")
-        if chk_azith:
-            c_d, c_f = st.columns(2)
-            azith_dose = c_d.selectbox("Dose", ["500 mg"], key="sel_in_azith_d")
-            azith_dur = c_f.selectbox("Duration", ["3 days", "5 days", "Custom"], key="sel_in_azith_dur")
+        # 14. IV GTN
+        chk_gtnin = st.checkbox("IV GTN Infusion", key="chk_in_gtn")
+        if chk_gtnin:
             c_s, c_c = st.columns(2)
-            azith_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_azith_s")
-            azith_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_azith_c")
-            azith_start = azith_s_dt.strftime("%d/%m/%Y") if azith_s_dt else ""
-            azith_comp = azith_c_dt.strftime("%d/%m/%Y") if azith_c_dt else ""
-            inmed_list.append(f"• IV Azithromycin {azith_dose} OD ({azith_dur}) [Started: {azith_start if azith_start else 'N/A'} | Completed: {azith_comp if azith_comp else 'N/A'}]")
+            gtnin_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_s")
+            gtnin_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_c")
+            gtnin_start = gtnin_s_dt.strftime("%d/%m/%Y") if gtnin_s_dt else ""
+            gtnin_comp = gtnin_c_dt.strftime("%d/%m/%Y") if gtnin_c_dt else ""
+            inmed_list.append(f"• IV GTN Infusion [Started: {gtnin_start if gtnin_start else 'N/A'} | Completed: {gtnin_comp if gtnin_comp else 'N/A'}]")
 
-        # 15. Oral Tamiflu
-        chk_tami = st.checkbox("Oral Tamiflu (Oseltamivir)", key="chk_in_tami")
-        if chk_tami:
-            c_d, c_f = st.columns(2)
-            tami_dose = c_d.selectbox("Dose", ["75 mg"], key="sel_in_tami_d")
-            tami_freq = c_f.selectbox("Freq", ["OD", "EOD", "BD"], key="sel_in_tami_f")
-            c_s, c_c = st.columns(2)
-            tami_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_tami_s")
-            tami_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_tami_c")
-            tami_start = tami_s_dt.strftime("%d/%m/%Y") if tami_s_dt else ""
-            tami_comp = tami_c_dt.strftime("%d/%m/%Y") if tami_c_dt else ""
-            inmed_list.append(f"• Oral Tamiflu (Oseltamivir) {tami_dose} {tami_freq} [Started: {tami_start if tami_start else 'N/A'} | Completed: {tami_comp if tami_comp else 'N/A'}]")
-
-    st.markdown("**Nebulization Therapies:**")
-    cn1, cn2 = st.columns(2)
-    with cn1:
-        # Combivent
-        chk_comb = st.checkbox("Neb Combivent", key="chk_in_comb")
-        if chk_comb:
-            c_s, c_c = st.columns(2)
-            comb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_comb_s")
-            comb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_comb_c")
-            comb_start = comb_s_dt.strftime("%d/%m/%Y") if comb_s_dt else ""
-            comb_comp = comb_c_dt.strftime("%d/%m/%Y") if comb_c_dt else ""
-            inmed_list.append(f"• Neb Combivent 2.5ml 4 hrly [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
-
-        # Salbutamol
-        chk_salb = st.checkbox("Neb Salbutamol", key="chk_in_salb")
+        # 15. Nebuliser Salbutamol
+        chk_salb = st.checkbox("Nebuliser Salbutamol / Combivent", key="chk_in_salb")
         if chk_salb:
-            salb_freq = st.selectbox("Freq", ["2 hrly", "4 hrly"], key="sel_in_salb_f")
+            c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
             c_s, c_c = st.columns(2)
             salb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_salb_s")
             salb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_salb_c")
             salb_start = salb_s_dt.strftime("%d/%m/%Y") if salb_s_dt else ""
             salb_comp = salb_c_dt.strftime("%d/%m/%Y") if salb_c_dt else ""
-            inmed_list.append(f"• Neb Salbutamol 2.5mg {salb_freq} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
+            inmed_list.append(f"• Nebuliser Salbutamol {c_f} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
 
-    with cn2:
-        # Pulmicort
-        chk_pulm = st.checkbox("Neb Pulmicort", key="chk_in_pulm")
-        if chk_pulm:
-            pulm_dose = st.selectbox("Dose", ["1 mg", "2 mg", "3 mg"], key="sel_in_pulm_d")
+        # 16. Neb Combivent
+        chk_comb = st.checkbox("Nebuliser Pulmicort (Budesonide)", key="chk_in_pulm")
+        if chk_comb:
+            c_d = st.selectbox("Dose", ["0.5mg", "1mg"], key="sel_in_pulm_d")
             c_s, c_c = st.columns(2)
             pulm_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_pulm_s")
             pulm_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_pulm_c")
             pulm_start = pulm_s_dt.strftime("%d/%m/%Y") if pulm_s_dt else ""
             pulm_comp = pulm_c_dt.strftime("%d/%m/%Y") if pulm_c_dt else ""
-            inmed_list.append(f"• Neb Pulmicort {pulm_dose} BD [Started: {pulm_start if pulm_start else 'N/A'} | Completed: {pulm_comp if pulm_comp else 'N/A'}]")
+            inmed_list.append(f"• Nebuliser Pulmicort {c_d} [Started: {pulm_start if pulm_start else 'N/A'} | Completed: {pulm_comp if pulm_comp else 'N/A'}]")
 
-        # Neb GTN
-        chk_gtn = st.checkbox("Neb GTN (5 mg)", key="chk_in_gtn")
-        if chk_gtn:
+        # 17. IV Acyclovir
+        chk_acyclo = st.checkbox("IV Acyclovir", key="chk_in_acyclo")
+        if chk_acyclo:
+            c_d, c_f = st.columns(2)
+            acyclo_dose = c_d.selectbox("Dose", ["5 mg/kg", "10 mg/kg"], key="sel_in_acyclo_d")
+            acyclo_freq = c_f.selectbox("Freq", ["TDS", "BD"], key="sel_in_acyclo_f")
             c_s, c_c = st.columns(2)
-            gtn_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_s")
-            gtn_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_c")
-            gtn_start = gtn_s_dt.strftime("%d/%m/%Y") if gtn_s_dt else ""
-            gtn_comp = gtn_c_dt.strftime("%d/%m/%Y") if gtn_c_dt else ""
-            inmed_list.append(f"• Neb GTN 5 mg [Started: {gtn_start if gtn_start else 'N/A'} | Completed: {gtn_comp if gtn_comp else 'N/A'}]")
+            acyclo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_acyclo_s")
+            acyclo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_acyclo_c")
+            acyclo_start = acyclo_s_dt.strftime("%d/%m/%Y") if acyclo_s_dt else ""
+            acyclo_comp = acyclo_c_dt.strftime("%d/%m/%Y") if acyclo_c_dt else ""
+            inmed_list.append(f"• IV Acyclovir {acyclo_dose} {acyclo_freq} [Started: {acyclo_start if acyclo_start else 'N/A'} | Completed: {acyclo_comp if acyclo_comp else 'N/A'}]")
 
-    inmed_custom = st.text_input("Other Inpatient Medications / Infusions", value="", key="txt_inmed_custom")
-    if inmed_custom:
-        inmed_list.append(f"• Others: {inmed_custom}")
-
-    # Summary box for Inpatient Meds Regimen
-    inpatient_regimen_text = "\n".join(inmed_list) if inmed_list else "Nil inpatient acute medications selected."
-    st.text_area("Inpatient Medications & Treatment Regimen Summary Box (Copyable)", value=inpatient_regimen_text, height=150)
+    inmed_custom = st.text_area("Other Inpatient Medications / Infusions Administered", value="", key="txt_inmed_custom", placeholder="e.g. IV Magnesium Sulfate 2g STAT, IV Potassium Chloride 40 mmol infusion")
 
     st.subheader("POCUS & Diagnostic Investigations")
     pocus_lung = st.text_input("POCUS Lung (e.g. B-lines, pleural effusion, sliding)", value="", key="txt_pocus_lung")
@@ -886,29 +859,29 @@ with tab3:
             cp1, cp2 = st.columns([1, 2.5])
             with cp1:
                 proc_pl_dt = st.date_input("Date Performed", value=None, format="DD/MM/YYYY", key="txt_proc_pl_date")
-            proc_pleural_date = proc_pl_dt.strftime("%d/%m/%Y") if proc_pl_dt else ""
+                proc_pleural_date = proc_pl_dt.strftime("%d/%m/%Y") if proc_pl_dt else ""
             with cp2:
-                proc_pleural_detail = st.text_input("Details & Results (e.g. volume, appearance, biochemistry, culture)", value="", key="txt_proc_pl_detail")
+                proc_pleural_detail = st.text_input("Pleural Fluid Analysis & Tap Details (e.g. exudative, LDH, WCC, Gram stain)", value="", key="txt_proc_pl_detail")
 
-        proc_ascites = st.checkbox("Peritoneal Aspiration / Drainage", key="chk_proc_asc")
-        proc_ascites_date = ""
-        proc_ascites_detail = ""
-        if proc_ascites:
+        proc_ascitic = st.checkbox("Ascitic Tap / Paracentesis", key="chk_proc_asc")
+        proc_ascitic_date = ""
+        proc_ascitic_detail = ""
+        if proc_ascitic:
             cp1, cp2 = st.columns([1, 2.5])
             with cp1:
                 proc_asc_dt = st.date_input("Date Performed", value=None, format="DD/MM/YYYY", key="txt_proc_asc_date")
-            proc_ascites_date = proc_asc_dt.strftime("%d/%m/%Y") if proc_asc_dt else ""
+                proc_ascitic_date = proc_asc_dt.strftime("%d/%m/%Y") if proc_asc_dt else ""
             with cp2:
-                proc_ascites_detail = st.text_input("Paracentesis Details & Results (e.g. SAAG, cell count, culture)", value="", key="txt_proc_asc_detail")
+                proc_ascitic_detail = st.text_input("Ascitic Fluid Analysis & Details (e.g. SAAG ratio, PMN count, culture)", value="", key="txt_proc_asc_detail")
 
-        proc_lp = st.checkbox("Lumbar Puncture", key="chk_proc_lp")
+        proc_lp = st.checkbox("Lumbar Puncture (LP)", key="chk_proc_lp")
         proc_lp_date = ""
         proc_lp_detail = ""
         if proc_lp:
             cp1, cp2 = st.columns([1, 2.5])
             with cp1:
                 proc_lp_dt = st.date_input("Date Performed", value=None, format="DD/MM/YYYY", key="txt_proc_lp_date")
-            proc_lp_date = proc_lp_dt.strftime("%d/%m/%Y") if proc_lp_dt else ""
+                proc_lp_date = proc_lp_dt.strftime("%d/%m/%Y") if proc_lp_dt else ""
             with cp2:
                 proc_lp_detail = st.text_input("Lumbar Puncture Details & Results (e.g. opening pressure, CSF biochemistry, Gram stain)", value="", key="txt_proc_lp_detail")
 
@@ -969,11 +942,54 @@ with tab3:
     
     resus_notes = st.text_area("Remarks/Family Discussion/Future Direction of Care", value="", key="txt_resus_notes")
 
+
 with tab4:
-    st.header("4. Investigations Trend Table (5-Column Format)")
+    st.header("4. Investigations & Diagnostic Trends")
+    
+    st.subheader("🩸 Serial Arterial Blood Gas (ABG) Monitoring Table")
+    st.caption("⚡ Enter up to 5 serial ABG timestamps and values below. Date & Time can be entered individually for each column.")
+    
+    st.markdown("**1. Enter ABG Date & Time Headers:**")
+    cabg1, cabg2, cabg3, cabg4, cabg5 = st.columns(5)
+    with cabg1:
+        abg_time_1 = st.text_input("ABG #1 Date/Time", value="01/12 08:00", key="txt_abg_time_1")
+    with cabg2:
+        abg_time_2 = st.text_input("ABG #2 Date/Time", value="01/12 14:00", key="txt_abg_time_2")
+    with cabg3:
+        abg_time_3 = st.text_input("ABG #3 Date/Time", value="02/12 02:00", key="txt_abg_time_3")
+    with cabg4:
+        abg_time_4 = st.text_input("ABG #4 Date/Time", value="02/12 10:00", key="txt_abg_time_4")
+    with cabg5:
+        abg_time_5 = st.text_input("ABG #5 Date/Time", value="02/12 18:00", key="txt_abg_time_5")
+
+    st.markdown("**2. Enter ABG Parameter Values:**")
+    abg_inputs = {}
+    abg_rows_def = [
+        ("FiO2 (%)", "txt_abg_fio2"),
+        ("pH", "txt_abg_ph"),
+        ("PaO2 (mmHg)", "txt_abg_pao2"),
+        ("PaCO2 (mmHg)", "txt_abg_paco2"),
+        ("HCO3- (mmol/L)", "txt_abg_hco3"),
+        ("BE (Base Excess)", "txt_abg_be"),
+        ("Lactate (mmol/L)", "txt_abg_lac")
+    ]
+    
+    for label, key_prefix in abg_rows_def:
+        st.markdown(f"**{label}**")
+        c1, c2, c3, c4, c5 = st.columns(5)
+        v1 = c1.text_input(f"{label} #1", value="", key=f"{key_prefix}_1", label_visibility="collapsed")
+        v2 = c2.text_input(f"{label} #2", value="", key=f"{key_prefix}_2", label_visibility="collapsed")
+        v3 = c3.text_input(f"{label} #3", value="", key=f"{key_prefix}_3", label_visibility="collapsed")
+        v4 = c4.text_input(f"{label} #4", value="", key=f"{key_prefix}_4", label_visibility="collapsed")
+        v5 = c5.text_input(f"{label} #5", value="", key=f"{key_prefix}_5", label_visibility="collapsed")
+        abg_inputs[label] = (v1, v2, v3, v4, v5)
+
+    st.markdown("---")
+
+    st.subheader("🧪 Main Laboratory Investigations Trend Table (5-Column Format)")
     st.caption("5 Serial Date Timestamps: Admission → Random Ward Day 1 → Random Ward Day 2 → Random Ward Day 3 → Predischarge Date")
         
-    st.subheader("1. Select 5 Serial Date Headers")
+    st.markdown("**1. Select 5 Serial Date Headers:**")
     col_d1, col_d2, col_d3 = st.columns(3)
     with col_d1:
         dt_adm = st.date_input("Admission Date", value=None, format="DD/MM/YYYY", key="lbl_adm_date")
@@ -993,9 +1009,7 @@ with tab4:
         dt_dis = st.date_input("Predischarge Date", value=None, format="DD/MM/YYYY", key="lbl_dis_date")
         date_dis_str = dt_dis.strftime("%d/%m/%Y") if dt_dis else "Predischarge"
 
-    st.markdown("---")
-    
-    st.subheader("2. Enter Lab Values")
+    st.markdown("**2. Enter Lab Values:**")
     entry_mode = st.radio(
         "Select Layout for Your Device:",
         ["📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)", "💻 Desktop Grid (Individual Columns)"],
@@ -1017,512 +1031,253 @@ with tab4:
         ("ALT", "U/L"),
         ("Coag", "PT/aPTT/INR"),
         ("CRP", "mg/L"),
-        ("HbA1c", "%"),
-        ("Trop I", "ug/L"),
-        ("ProBNP", "pg/mL"),
-        ("pH", "7.35-7.44"),
-        ("PaO2", "83-108 mmHg"),
-        ("PCO2", "35-45 mmHg"),
-        ("HCO3", "21-26 mmol/L"),
-        ("BE", "-2 - +2"),
-        ("Lactate", "> 2.0 mmol/L"),
-        ("Others", "ABG/Notes"),
-        ("Self-Add Ix 1", "Custom"),
-        ("Self-Add Ix 2", "Custom"),
-        ("Self-Add Ix 3", "Custom"),
-        ("Self-Add Ix 4", "Custom"),
-        ("Self-Add Ix 5", "Custom"),
-        ("Self-Add Ix 6", "Custom"),
-        ("Self-Add Ix 7", "Custom"),
-        ("Self-Add Ix 8", "Custom"),
-        ("Self-Add Ix 9", "Custom"),
-        ("Self-Add Ix 10", "Custom")
+        ("Troponin", "ng/L"),
+        ("NT-proBNP", "pg/mL")
     ]
 
     lab_inputs = {}
 
-    if "Mobile Touch Grid" in entry_mode:
-        st.info("💡 **Swipe left/right** with your finger across the table below to see all 5 dates. **Tap any cell** to enter values.")
-        col_adm_hdr = f"Adm ({date_adm_str})"
-        col_m1_hdr = f"Day 1 ({date_mid1_str})"
-        col_m2_hdr = f"Day 2 ({date_mid2_str})"
-        col_m3_hdr = f"Day 3 ({date_mid3_str})"
-        col_dis_hdr = f"Discharge ({date_dis_str})"
-
-        dict_init = {
-            "Parameter": [f"{_get_p_u(item)[0]} ({_get_p_u(item)[1]})" if _get_p_u(item)[1] and _get_p_u(item)[1] != "Custom" else _get_p_u(item)[0] for item in lab_params],
-            col_adm_hdr: [""] * len(lab_params),
-            col_m1_hdr: [""] * len(lab_params),
-            col_m2_hdr: [""] * len(lab_params),
-            col_m3_hdr: [""] * len(lab_params),
-            col_dis_hdr: [""] * len(lab_params)
-        }
-
-        edited_data = st.data_editor(
-            dict_init,
-            hide_index=True,
-            use_container_width=True,
-            key="mob_editor_labs"
-        )
-
-        def _get_cell(data, row_i, col_name, col_i, default_val=""):
-            try:
-                if hasattr(data, 'iloc'):
-                    val = data.iloc[row_i, col_i]
-                elif isinstance(data, dict):
-                    if col_name in data and len(data[col_name]) > row_i:
-                        val = data[col_name][row_i]
-                    else:
-                        keys = list(data.keys())
-                        val = data[keys[col_i]][row_i] if len(keys) > col_i else default_val
-                elif isinstance(data, list) and len(data) > row_i:
-                    row = data[row_i]
-                    if isinstance(row, dict):
-                        val = row.get(col_name, default_val)
-                    elif isinstance(row, (list, tuple)):
-                        val = row[col_i] if len(row) > col_i else default_val
-                    else:
-                        val = default_val
-                else:
-                    val = default_val
-                if val is None:
-                    return default_val
-                s = str(val).strip()
-                if s.lower() in ["nan", "none"]:
-                    return default_val
-                return s
-            except Exception:
-                return default_val
-
-        for idx, item in enumerate(lab_params):
-            param, unit = _get_p_u(item)
-            p_col = _get_cell(edited_data, idx, "Parameter", 0, default_val=param)
-            v1 = _get_cell(edited_data, idx, col_adm_hdr, 1)
-            v2 = _get_cell(edited_data, idx, col_m1_hdr, 2)
-            v3 = _get_cell(edited_data, idx, col_m2_hdr, 3)
-            v4 = _get_cell(edited_data, idx, col_m3_hdr, 4)
-            v5 = _get_cell(edited_data, idx, col_dis_hdr, 5)
-
-            lab_inputs[param] = (p_col, unit, v1, v2, v3, v4, v5)
-
-    else:
-        h1, h2, h3, h4, h5, h6 = st.columns([2.5, 3, 3, 3, 3, 3])
-        h1.markdown("**Parameter**")
-        h2.markdown(f"**Admission ({date_adm_str})**")
-        h3.markdown(f"**Ward Day 1 ({date_mid1_str})**")
-        h4.markdown(f"**Ward Day 2 ({date_mid2_str})**")
-        h5.markdown(f"**Ward Day 3 ({date_mid3_str})**")
-        h6.markdown(f"**Predischarge ({date_dis_str})**")
-
+    if entry_mode == "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)":
+        st.caption("💡 Tip: Enter serial values across columns for each lab parameter.")
+        grid_data = []
         for item in lab_params:
-            param, unit = _get_p_u(item)
-            c1, c2, c3, c4, c5, c6 = st.columns([2.5, 3, 3, 3, 3, 3])
-            if param.startswith("Self-Add Ix"):
-                custom_lbl = c1.text_input(f"Name {param}", value="", placeholder=param, key=f"lbl_cust_{param}", label_visibility="collapsed")
-                param_name = custom_lbl.strip() if custom_lbl.strip() else param
-            else:
-                c1.markdown(f"**{param}** <small>({unit})</small>", unsafe_allow_html=True)
-                param_name = param
+            p, u = _get_p_u(item)
+            grid_data.append({
+                "Parameter": p,
+                "Unit": u,
+                date_adm_str: "",
+                date_mid1_str: "",
+                date_mid2_str: "",
+                date_mid3_str: "",
+                date_dis_str: ""
+            })
+        
+        if pd is not None:
+            df_template = pd.DataFrame(grid_data)
+            edited_df = st.data_editor(
+                df_template,
+                num_rows="dynamic",
+                use_container_width=True,
+                key="mob_editor_labs"
+            )
+            
+            for idx, row in edited_df.iterrows():
+                p_name = str(row.get("Parameter", "")).strip()
+                p_unit = str(row.get("Unit", "")).strip()
+                v1 = str(row.get(date_adm_str, "")) if row.get(date_adm_str) is not None else ""
+                v2 = str(row.get(date_mid1_str, "")) if row.get(date_mid1_str) is not None else ""
+                v3 = str(row.get(date_mid2_str, "")) if row.get(date_mid2_str) is not None else ""
+                v4 = str(row.get(date_mid3_str, "")) if row.get(date_mid3_str) is not None else ""
+                v5 = str(row.get(date_dis_str, "")) if row.get(date_dis_str) is not None else ""
+                if p_name:
+                    lab_inputs[p_name] = (p_name, p_unit, v1, v2, v3, v4, v5)
+        else:
+            st.warning("Pandas is required for spreadsheet view. Reverting to desktop grid view below.")
 
-            val_adm = c2.text_input(f"{param} Adm", value="", key=f"inp_{param}_adm", label_visibility="collapsed")
-            val_mid1 = c3.text_input(f"{param} Mid1", value="", key=f"inp_{param}_mid1", label_visibility="collapsed")
-            val_mid2 = c4.text_input(f"{param} Mid2", value="", key=f"inp_{param}_mid2", label_visibility="collapsed")
-            val_mid3 = c5.text_input(f"{param} Mid3", value="", key=f"inp_{param}_mid3", label_visibility="collapsed")
-            val_dis = c6.text_input(f"{param} Dis", value="", key=f"inp_{param}_dis", label_visibility="collapsed")
-            lab_inputs[param] = (param_name, unit, val_adm, val_mid1, val_mid2, val_mid3, val_dis)
+    if not lab_inputs or entry_mode == "💻 Desktop Grid (Individual Columns)":
+        for item in lab_params:
+            p, u = _get_p_u(item)
+            st.markdown(f"**{p}** ({u})")
+            c1, c2, c3, c4, c5 = st.columns(5)
+            v1 = c1.text_input(f"{p} ({date_adm_str})", value="", key=f"sel_{p.lower()}_d1", label_visibility="collapsed")
+            v2 = c2.text_input(f"{p} ({date_mid1_str})", value="", key=f"sel_{p.lower()}_d2", label_visibility="collapsed")
+            v3 = c3.text_input(f"{p} ({date_mid2_str})", value="", key=f"sel_{p.lower()}_d3", label_visibility="collapsed")
+            v4 = c4.text_input(f"{p} ({date_mid3_str})", value="", key=f"sel_{p.lower()}_d4", label_visibility="collapsed")
+            v5 = c5.text_input(f"{p} ({date_dis_str})", value="", key=f"sel_{p.lower()}_d5", label_visibility="collapsed")
+            lab_inputs[p] = (p, u, v1, v2, v3, v4, v5)
 
-    st.markdown("---")
+
 with tab5:
     st.header("5. Discharge Medication Regimen & Medication Reconciliation")
 
     st.subheader("💊 Pre-Admission / Home Medications Reconciliation")
-    st.caption("Record patient's home medications prior to admission and specify their status: **CONT** (Continued), **WH** (Withheld), or **OFF** (Discontinued).")
+    st.caption("Record patient's home medications prior to admission and specify their status: **ON (Continued)**, **WH (Withheld)**, **OFF (Discontinued)**, **REDUCE**, or **INCREASE**, along with reasons for change.")
 
+    # We will build 3 data structures for home meds:
+    # 1. continued_home_meds: list of (med_name, status, reason) -> for Group A in Discharge Meds
+    # 2. withheld_home_meds: list of (med_name, status, reason) -> for Withheld/Stopped block
     home_meds_list = []
+    continued_home_meds = []
+    withheld_home_meds = []
+
+    hm_statuses = ["ON (Continued)", "WH (Withheld)", "OFF (Discontinued)", "REDUCE", "INCREASE"]
+
     col_hm1, col_hm2 = st.columns(2)
     with col_hm1:
+        # 1. RAS Blocker
         chk_hm_ras = st.checkbox("ACEi / ARB / ARNI (e.g. Perindopril / Sacubitril)", key="chk_hm_ras")
         if chk_hm_ras:
             c_d, c_s = st.columns([2, 1])
             hm_ras_name = c_d.text_input("Medication & Dose", value="Perindopril 4mg OD", key="txt_hm_ras_name")
-            hm_ras_stat = c_s.selectbox("Status", ["WH (Withheld)", "CONT (Continued)", "OFF (Discontinued)"], key="sel_hm_ras_stat")
-            home_meds_list.append(f"• {hm_ras_name} — [{hm_ras_stat}]")
+            hm_ras_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ras_stat")
+            hm_ras_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_ras_reason", placeholder="e.g. Withheld due to AKI & hyperkalemia")
+            
+            entry_str = f"• {hm_ras_name} — [{hm_ras_stat}]" + (f" (Reason: {hm_ras_reason})" if hm_ras_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_ras_stat or "OFF" in hm_ras_stat:
+                withheld_home_meds.append((hm_ras_name, hm_ras_stat, hm_ras_reason))
+            else:
+                continued_home_meds.append((hm_ras_name, hm_ras_stat, hm_ras_reason))
 
+        # 2. CCB
         chk_hm_ccb = st.checkbox("CCB (e.g. Amlodipine / Nifedipine)", key="chk_hm_ccb")
         if chk_hm_ccb:
             c_d, c_s = st.columns([2, 1])
             hm_ccb_name = c_d.text_input("Medication & Dose", value="Amlodipine 10mg OD", key="txt_hm_ccb_name")
-            hm_ccb_stat = c_s.selectbox("Status", ["WH (Withheld)", "CONT (Continued)", "OFF (Discontinued)"], key="sel_hm_ccb_stat")
-            home_meds_list.append(f"• {hm_ccb_name} — [{hm_ccb_stat}]")
+            hm_ccb_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ccb_stat")
+            hm_ccb_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_ccb_reason", placeholder="e.g. Reduced due to pedal edema / hypotension")
+            
+            entry_str = f"• {hm_ccb_name} — [{hm_ccb_stat}]" + (f" (Reason: {hm_ccb_reason})" if hm_ccb_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_ccb_stat or "OFF" in hm_ccb_stat:
+                withheld_home_meds.append((hm_ccb_name, hm_ccb_stat, hm_ccb_reason))
+            else:
+                continued_home_meds.append((hm_ccb_name, hm_ccb_stat, hm_ccb_reason))
 
+        # 3. Beta Blocker
         chk_hm_bb = st.checkbox("Beta Blocker (e.g. Bisoprolol / Carvedilol)", key="chk_hm_bb")
         if chk_hm_bb:
             c_d, c_s = st.columns([2, 1])
             hm_bb_name = c_d.text_input("Medication & Dose", value="Bisoprolol 2.5mg OD", key="txt_hm_bb_name")
-            hm_bb_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_bb_stat")
-            home_meds_list.append(f"• {hm_bb_name} — [{hm_bb_stat}]")
+            hm_bb_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_bb_stat")
+            hm_bb_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_bb_reason", placeholder="e.g. Continued as baseline GDMT")
+            
+            entry_str = f"• {hm_bb_name} — [{hm_bb_stat}]" + (f" (Reason: {hm_bb_reason})" if hm_bb_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_bb_stat or "OFF" in hm_bb_stat:
+                withheld_home_meds.append((hm_bb_name, hm_bb_stat, hm_bb_reason))
+            else:
+                continued_home_meds.append((hm_bb_name, hm_bb_stat, hm_bb_reason))
 
+        # 4. Diuretics
         chk_hm_diuretic = st.checkbox("Diuretics (e.g. Frusemide / Spiro)", key="chk_hm_diuretic")
         if chk_hm_diuretic:
             c_d, c_s = st.columns([2, 1])
             hm_diu_name = c_d.text_input("Medication & Dose", value="Frusemide 40mg OD", key="txt_hm_diu_name")
-            hm_diu_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_diu_stat")
-            home_meds_list.append(f"• {hm_diu_name} — [{hm_diu_stat}]")
+            hm_diu_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_diu_stat")
+            hm_diu_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_diu_reason", placeholder="e.g. Increased due to fluid overload")
+            
+            entry_str = f"• {hm_diu_name} — [{hm_diu_stat}]" + (f" (Reason: {hm_diu_reason})" if hm_diu_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_diu_stat or "OFF" in hm_diu_stat:
+                withheld_home_meds.append((hm_diu_name, hm_diu_stat, hm_diu_reason))
+            else:
+                continued_home_meds.append((hm_diu_name, hm_diu_stat, hm_diu_reason))
 
     with col_hm2:
+        # 5. Anti-Diabetics
         chk_hm_dm = st.checkbox("Oral Anti-Diabetics (Metformin / Gliclazide / SGLT2i)", key="chk_hm_dm")
         if chk_hm_dm:
             c_d, c_s = st.columns([2, 1])
             hm_dm_name = c_d.text_input("Medication & Dose", value="Metformin 500mg BD", key="txt_hm_dm_name")
-            hm_dm_stat = c_s.selectbox("Status", ["WH (Withheld)", "CONT (Continued)", "OFF (Discontinued)"], key="sel_hm_dm_stat")
-            home_meds_list.append(f"• {hm_dm_name} — [{hm_dm_stat}]")
+            hm_dm_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_dm_stat")
+            hm_dm_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_dm_reason", placeholder="e.g. Discontinued due to eGFR <30")
+            
+            entry_str = f"• {hm_dm_name} — [{hm_dm_stat}]" + (f" (Reason: {hm_dm_reason})" if hm_dm_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_dm_stat or "OFF" in hm_dm_stat:
+                withheld_home_meds.append((hm_dm_name, hm_dm_stat, hm_dm_reason))
+            else:
+                continued_home_meds.append((hm_dm_name, hm_dm_stat, hm_dm_reason))
 
-        chk_hm_ins = st.checkbox("Subcutaneous Insulin", key="chk_hm_ins")
+        # 6. Insulin
+        chk_hm_ins = st.checkbox("Insulin Regimen", key="chk_hm_ins")
         if chk_hm_ins:
             c_d, c_s = st.columns([2, 1])
-            hm_ins_name = c_d.text_input("Regimen & Dose", value="Mixtard 30/70 16u BD", key="txt_hm_ins_name")
-            hm_ins_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_ins_stat")
-            home_meds_list.append(f"• {hm_ins_name} — [{hm_ins_stat}]")
+            hm_ins_name = c_d.text_input("Medication & Dose", value="Insulin Mixtard 16u BD", key="txt_hm_ins_name")
+            hm_ins_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ins_stat")
+            hm_ins_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_ins_reason", placeholder="e.g. Dose adjusted according to sliding scale")
+            
+            entry_str = f"• {hm_ins_name} — [{hm_ins_stat}]" + (f" (Reason: {hm_ins_reason})" if hm_ins_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_ins_stat or "OFF" in hm_ins_stat:
+                withheld_home_meds.append((hm_ins_name, hm_ins_stat, hm_ins_reason))
+            else:
+                continued_home_meds.append((hm_ins_name, hm_ins_stat, hm_ins_reason))
 
-        chk_hm_antiplt = st.checkbox("Antiplatelets / Anticoagulants (Aspirin/Plavix/Warfarin/NOAC)", key="chk_hm_antiplt")
-        if chk_hm_antiplt:
+        # 7. Antiplatelet
+        chk_hm_ap = st.checkbox("Antiplatelets / Anticoagulants", key="chk_hm_ap")
+        if chk_hm_ap:
             c_d, c_s = st.columns([2, 1])
             hm_ap_name = c_d.text_input("Medication & Dose", value="Aspirin 100mg OD", key="txt_hm_ap_name")
-            hm_ap_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_ap_stat")
-            home_meds_list.append(f"• {hm_ap_name} — [{hm_ap_stat}]")
+            hm_ap_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ap_stat")
+            hm_ap_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_ap_reason", placeholder="e.g. Withheld due to active GI bleeding")
+            
+            entry_str = f"• {hm_ap_name} — [{hm_ap_stat}]" + (f" (Reason: {hm_ap_reason})" if hm_ap_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_ap_stat or "OFF" in hm_ap_stat:
+                withheld_home_meds.append((hm_ap_name, hm_ap_stat, hm_ap_reason))
+            else:
+                continued_home_meds.append((hm_ap_name, hm_ap_stat, hm_ap_reason))
 
-        chk_hm_statin = st.checkbox("Statin (Atorvastatin / Simvastatin)", key="chk_hm_statin")
+        # 8. Statin
+        chk_hm_statin = st.checkbox("Statins (e.g. Atorvastatin / Simvastatin)", key="chk_hm_statin")
         if chk_hm_statin:
             c_d, c_s = st.columns([2, 1])
-            hm_st_name = c_d.text_input("Medication & Dose", value="Atorvastatin 20mg ON", key="txt_hm_st_name")
-            hm_st_stat = c_s.selectbox("Status", ["CONT (Continued)", "WH (Withheld)", "OFF (Discontinued)"], key="sel_hm_st_stat")
-            home_meds_list.append(f"• {hm_st_name} — [{hm_st_stat}]")
+            hm_statin_name = c_d.text_input("Medication & Dose", value="Atorvastatin 20mg ON", key="txt_hm_statin_name")
+            hm_statin_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_statin_stat")
+            hm_statin_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_statin_reason", placeholder="e.g. Increased to Atorvastatin 40mg ON for ASCVD")
+            
+            entry_str = f"• {hm_statin_name} — [{hm_statin_stat}]" + (f" (Reason: {hm_statin_reason})" if hm_statin_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_statin_stat or "OFF" in hm_statin_stat:
+                withheld_home_meds.append((hm_statin_name, hm_statin_stat, hm_statin_reason))
+            else:
+                continued_home_meds.append((hm_statin_name, hm_statin_stat, hm_statin_reason))
 
-    hm_custom = st.text_area("Other Home Medications & Reconciliation Remarks", value="", key="txt_hm_custom", placeholder="e.g. Inhaler Symbicort 2 puffs BD [CONT]; Amlodipine withheld in ED due to low BP.")
+    # 9. Custom Home Meds
+    chk_hm_custom = st.checkbox("Other Pre-Admission Home Medications", key="chk_hm_custom")
+    if chk_hm_custom:
+        c_d, c_s = st.columns([2, 1])
+        hm_custom_name = c_d.text_input("Medication & Dose Details", value="", key="txt_hm_custom_name")
+        hm_custom_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_custom_stat")
+        hm_custom_reason = st.text_input("Reason for OFF / REDUCE / WITHHOLD (if applicable)", value="", key="txt_hm_custom_reason")
+        if hm_custom_name:
+            entry_str = f"• {hm_custom_name} — [{hm_custom_stat}]" + (f" (Reason: {hm_custom_reason})" if hm_custom_reason else "")
+            home_meds_list.append(entry_str)
+            if "WH" in hm_custom_stat or "OFF" in hm_custom_stat:
+                withheld_home_meds.append((hm_custom_name, hm_custom_stat, hm_custom_reason))
+            else:
+                continued_home_meds.append((hm_custom_name, hm_custom_stat, hm_custom_reason))
 
-    st.caption("Check ONLY the medications prescribed at discharge.")
+    st.markdown("---")
     st.subheader("Select Prescribed Discharge Medications")
-    
-    col_m1, col_m2 = st.columns(2)
-    with col_m1:
-        # 1. Pantoprazole
-        m_panto = st.checkbox("Pantoprazole", value=True, key="chk_m_panto")
-        val_panto = ""
-        if m_panto:
-            val_panto = "40mg OD (Fixed)"
-                
-        # 2. Calcium Carbonate (CaCO3)
-        m_caco3 = st.checkbox("Calcium Carbonate (CaCO3)", value=False, key="chk_m_caco3")
-        val_caco3 = ""
-        if m_caco3:
-            c1, c2 = st.columns(2)
-            with c1:
-                caco_dose = st.selectbox("Dose", ["500 mg", "1 g", "1.5 g", "2 g"], key="sel_caco_dose")
-            with c2:
-                caco_freq = st.selectbox("Freq", ["BD", "OD", "TDS", "PRN"], key="sel_caco_freq")
-            val_caco3 = f"{caco_dose} {caco_freq}"
-                
-        # 3. Rocaltriol / Calcitriol
-        m_rocal = st.checkbox("Rocaltriol / Calcitriol", value=False, key="chk_m_rocal")
-        val_rocal = ""
-        if m_rocal:
-            c1, c2 = st.columns(2)
-            with c1:
-                rocal_dose = st.selectbox("Dose", ["0.25 mcg", "0.5 mcg", "0.75 mcg", "1 mcg"], key="sel_rocal_dose")
-            with c2:
-                rocal_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_rocal_freq")
-            val_rocal = f"{rocal_dose} {rocal_freq}"
-        
-        # 4. SGLT2i
-        m_sglt2 = st.checkbox("SGLT2i (Dapagliflozin / Empagliflozin)", value=True, key="chk_m_sglt2")
-        val_sglt2 = ""
-        if m_sglt2:
-            sglt2_choice = st.selectbox("Regimen", ["Dapagliflozin 10mg OD (Fixed)", "Empagliflozin 10mg OD", "Empagliflozin 25mg OD"], key="sel_sglt2_choice")
-            val_sglt2 = sglt2_choice
+    st.caption("Check ONLY newly initiated or actively prescribed discharge medications below.")
 
-        # 5. Spironolactone
-        m_spiro = st.checkbox("Spironolactone", value=False, key="chk_m_spiro")
-        val_spiro = ""
-        if m_spiro:
-            c1, c2 = st.columns(2)
-            with c1:
-                spiro_dose = st.selectbox("Dose", ["25 mg", "12.5 mg", "37.5 mg", "50 mg"], key="sel_spiro_dose")
-            with c2:
-                spiro_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_spiro_freq")
-            val_spiro = f"{spiro_dose} {spiro_freq}"
-
-        # 6. Frusemide
-        m_fruse = st.checkbox("Frusemide", value=True, key="chk_m_fruse")
-        val_fruse = ""
-        if m_fruse:
-            c1, c2 = st.columns(2)
-            with c1:
-                fruse_dose = st.selectbox("Dose", ["40 mg", "20 mg", "60 mg", "80 mg"], key="sel_fruse_dose")
-            with c2:
-                fruse_freq = st.selectbox("Freq", ["OD", "BD", "TDS", "QID", "PRN"], key="sel_fruse_freq")
-            val_fruse = f"{fruse_dose} {fruse_freq}"
-
-        # 7. Amlodipine
-        m_amlo = st.checkbox("Amlodipine", value=False, key="chk_m_amlo")
-        val_amlo = ""
-        if m_amlo:
-            c1, c2 = st.columns(2)
-            with c1:
-                amlo_dose = st.selectbox("Dose", ["5 mg", "10 mg"], key="sel_amlo_dose")
-            with c2:
-                amlo_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_amlo_freq")
-            val_amlo = f"{amlo_dose} {amlo_freq}"
-
-        # 8. Aspirin / Glyprin
-        m_glyprin = st.checkbox("Aspirin / Glyprin", value=True, key="chk_m_glyprin")
-        val_glyprin = ""
-        if m_glyprin:
-            val_glyprin = "1 tablet (100mg) OD (Fixed)"
-
-        # 9. Atorvastatin
-        m_atorva = st.checkbox("Atorvastatin", value=True, key="chk_m_atorva")
-        val_atorva = ""
-        if m_atorva:
-            c1, c2 = st.columns(2)
-            with c1:
-                atorva_dose = st.selectbox("Dose", ["40 mg", "80 mg"], key="sel_atorva_dose")
-            with c2:
-                atorva_freq = st.selectbox("Freq", ["ON (Night)", "OD", "PRN"], key="sel_atorva_freq")
-            val_atorva = f"{atorva_dose} {atorva_freq}"
-        
-        # 10. Bisoprolol
-        m_biso = st.checkbox("Bisoprolol", value=False, key="chk_m_biso")
-        val_biso = ""
-        if m_biso:
-            c1, c2 = st.columns(2)
-            with c1:
-                biso_dose = st.selectbox("Dose", ["1.25 mg", "2.5 mg", "3.75 mg", "5 mg"], key="sel_biso_dose")
-            with c2:
-                biso_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_biso_freq")
-            val_biso = f"{biso_dose} {biso_freq}"
-
-    with col_m2:
-        # 11. Perindopril
-        m_perin = st.checkbox("Perindopril", value=False, key="chk_m_perin")
-        val_perin = ""
-        if m_perin:
-            c1, c2 = st.columns(2)
-            with c1:
-                perin_dose = st.selectbox("Dose", ["2 mg", "4 mg", "6 mg", "8 mg"], key="sel_perin_dose")
-            with c2:
-                perin_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_perin_freq")
-            val_perin = f"{perin_dose} {perin_freq}"
-
-        # 12. ARNI (Sacubitril / Valsartan)
-        m_arni = st.checkbox("ARNI (Sacubitril / Valsartan)", value=False, key="chk_m_arni")
-        val_arni = ""
-        if m_arni:
-            c1, c2 = st.columns(2)
-            with c1:
-                arni_dose = st.selectbox("Dose", ["25 mg", "50 mg", "100 mg", "150 mg", "200 mg"], key="sel_arni_dose")
-            with c2:
-                arni_freq = st.selectbox("Freq", ["BD", "OD", "PRN"], key="sel_arni_freq")
-            val_arni = f"{arni_dose} {arni_freq}"
-
-        # 13. Metformin (IR & XR)
-        m_metformin = st.checkbox("Metformin", value=False, key="chk_m_metformin")
-        val_metformin = ""
-        if m_metformin:
-            c1, c2, c3 = st.columns([1.5, 1, 1])
-            with c1:
-                met_form = st.selectbox("Form", ["Metformin IR", "Metformin XR"], key="sel_met_form")
-            with c2:
-                met_dose = st.selectbox("Dose", ["500 mg", "1 g"], key="sel_met_dose")
-            with c3:
-                met_freq = st.selectbox("Freq", ["BD", "OD", "TDS", "PRN"], key="sel_met_freq")
-            val_metformin = f"{met_form} {met_dose} {met_freq}"
-
-        # 14. Gliclazide (Standard & MR)
-        m_gliclazide = st.checkbox("Gliclazide", value=False, key="chk_m_gliclazide")
-        val_gliclazide = ""
-        if m_gliclazide:
-            c1, c2, c3 = st.columns([1.5, 1, 1])
-            with c1:
-                glic_form = st.selectbox("Form", ["Gliclazide Standard", "Gliclazide MR"], key="sel_glic_form")
-            with c2:
-                if glic_form == "Gliclazide MR":
-                    glic_dose = st.selectbox("Dose", ["30 mg", "60 mg", "90 mg", "120 mg"], key="sel_glic_dose_mr")
-                else:
-                    glic_dose = st.selectbox("Dose", ["40 mg", "80 mg", "120 mg", "160 mg"], key="sel_glic_dose_std")
-            with c3:
-                glic_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_glic_freq")
-            val_gliclazide = f"{glic_form} {glic_dose} {glic_freq}"
-                
-        # 15. Subcutaneous Insulin Regimens
-        m_insulin = st.checkbox("SC Insulin Regimens", value=False, key="chk_m_insulin")
-        val_insulin = ""
-        if m_insulin:
-            c1, c2 = st.columns([1.5, 1])
-            with c1:
-                ins_type = st.selectbox("Regimen Type", ["SC Mixtard (BD)", "SC Insulatard BIDS (BD)", "SC Insulatard Basal-Bolus (ON)", "SC Actrapid (OD/BD/TDS)", "SC Glargine / Lantus (ON)"], key="sel_ins_type")
-            with c2:
-                ins_dose = st.text_input("Dose Details (e.g. 12u BD / 10u ON)", value="12u BD", key="txt_ins_dose")
-            val_insulin = f"{ins_type}: {ins_dose}"
-
-        # 16. Prazosin
-        m_prazosin = st.checkbox("Prazosin", value=False, key="chk_m_prazosin")
-        val_prazosin = ""
-        if m_prazosin:
-            c1, c2 = st.columns(2)
-            with c1:
-                prazo_dose = st.selectbox("Dose", ["0.5 mg", "1 mg", "1.5 mg", "2 mg"], key="sel_prazo_dose")
-            with c2:
-                prazo_freq = st.selectbox("Freq", ["TDS", "QID", "BD", "PRN"], key="sel_prazo_freq")
-            val_prazosin = f"{prazo_dose} {prazo_freq}"
-
-        # 17. Zincofer
-        m_zincofer = st.checkbox("Zincofer", value=False, key="chk_m_zincofer")
-        val_zincofer = ""
-        if m_zincofer:
-            c1, c2 = st.columns(2)
-            with c1:
-                zinc_dose = st.selectbox("Dose", ["1 tablet", "2 tablets"], key="sel_zinc_dose")
-            with c2:
-                zinc_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_zinc_freq")
-            val_zincofer = f"{zinc_dose} {zinc_freq}"
-
-        # 18. Vit B12 / Folate / Multivitamins
-        m_vit = st.checkbox("Vit B12 / Folate / Multivitamins", value=False, key="chk_m_vit")
-        val_vit = ""
-        if m_vit:
-            c1, c2 = st.columns(2)
-            with c1:
-                vit_dose = st.selectbox("Dose", ["1 tablet", "2 tablets"], key="sel_vit_dose")
-            with c2:
-                vit_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_vit_freq")
-            val_vit = f"{vit_dose} {vit_freq}"
-
-        # 19. Syp Morphine
-        m_morphine = st.checkbox("Syp Morphine", value=False, key="chk_m_morphine")
-        val_morphine = ""
-        if m_morphine:
-            c1, c2 = st.columns(2)
-            with c1:
-                morph_dose = st.text_input("Dosage (e.g. 5mg / 2.5ml)", value="5mg", key="txt_morph_dose")
-            with c2:
-                morph_freq = st.selectbox("Freq", ["4-hourly", "PRN", "OD", "BD", "TDS", "QID"], key="sel_morph_freq")
-            val_morphine = f"{morph_dose} {morph_freq}"
-
-        # 20. Paracetamol (PCM)
-        m_pcm = st.checkbox("Paracetamol (PCM)", value=False, key="chk_m_pcm")
-        val_pcm = ""
-        if m_pcm:
-            c1, c2 = st.columns(2)
-            with c1:
-                pcm_dose = st.selectbox("Dose", ["1 g (2 tablets)", "500 mg (1 tablet)"], key="sel_pcm_dose")
-            with c2:
-                pcm_freq = st.selectbox("Freq", ["QID PRN", "TDS PRN", "QID", "TDS", "PRN"], key="sel_pcm_freq")
-            val_pcm = f"{pcm_dose} {pcm_freq}"
-
-    med_custom = st.text_area("Additional Discharge Medications", value="", key="txt_med_custom")
-
-    # Oral Steroid Regimen Section
-    st.subheader("Oral Prednisolone & Dexamethasone Regimen")
-    
-    # Prednisolone
-    chk_p_reg = st.checkbox("Prescribe Oral Prednisolone Regimen", key="chk_p_reg")
-    pred_steps_list = []
-    pred_regimen_summary = ""
-    if chk_p_reg:
-        p_ind = st.text_input("Indication", value="COPD / Asthma / ILD Flare", key="txt_p_ind")
-        st.markdown("**Configure Step-by-Step Tapering Steps:**")
-        
-        c_s1, c_s2, c_s3 = st.columns(3)
-        with c_s1:
-            p_d1 = st.selectbox("Step 1 Dose", ["30 mg", "40 mg", "50 mg", "60 mg", "20 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d1")
-            p_f1 = st.selectbox("Step 1 Freq", ["OD", "BD", "OFF"], key="sel_p_f1")
-            p_dur1 = st.selectbox("Step 1 Duration", ["5 days", "3 days", "7 days", "10 days", "14 days"], key="sel_p_dur1")
-            if p_f1 != "OFF":
-                pred_steps_list.append(f"  - Step 1: Prednisolone {p_d1} {p_f1} for {p_dur1}")
-
-        with c_s2:
-            p_d2 = st.selectbox("Step 2 Dose", ["20 mg", "30 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d2")
-            p_f2 = st.selectbox("Step 2 Freq", ["OD", "BD", "OFF"], key="sel_p_f2")
-            p_dur2 = st.selectbox("Step 2 Duration", ["5 days", "3 days", "7 days", "10 days"], key="sel_p_dur2")
-            if p_f2 != "OFF":
-                pred_steps_list.append(f"  - Step 2: Then {p_d2} {p_f2} for {p_dur2}")
-
-        with c_s3:
-            p_d3 = st.selectbox("Step 3 Dose", ["10 mg", "15 mg", "5 mg"], key="sel_p_d3")
-            p_f3 = st.selectbox("Step 3 Freq", ["OD", "BD", "OFF"], key="sel_p_f3")
-            p_dur3 = st.selectbox("Step 3 Duration", ["5 days", "3 days", "7 days"], key="sel_p_dur3")
-            if p_f3 != "OFF":
-                pred_steps_list.append(f"  - Step 3: Then {p_d3} {p_f3} for {p_dur3}")
-
-        c_s4, c_s5 = st.columns(2)
-        with c_s4:
-            p_d4 = st.selectbox("Step 4 Dose", ["5 mg", "10 mg"], key="sel_p_d4")
-            p_f4 = st.selectbox("Step 4 Freq", ["OFF", "OD"], key="sel_p_f4")
-            p_dur4 = st.selectbox("Step 4 Duration", ["5 days", "3 days", "Then OFF"], key="sel_p_dur4")
-            if p_f4 != "OFF":
-                pred_steps_list.append(f"  - Step 4: Then {p_d4} {p_f4} for {p_dur4}")
-
-        pred_regimen_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(pred_steps_list)
-        st.text_area("Oral Prednisolone Regimen Summary Box", value=pred_regimen_summary, height=130)
-
-    # Dexamethasone
-    chk_d_reg = st.checkbox("Prescribe Oral Dexamethasone Regimen", key="chk_d_reg")
-    dexa_steps_list = []
-    dexa_regimen_summary = ""
-    if chk_d_reg:
-        d_ind = st.text_input("Indication (Dexa)", value="Brain Edema / Flare", key="txt_d_ind")
-        st.markdown("**Configure Step-by-Step Steps:**")
-        
-        cd_1, cd_2 = st.columns(2)
-        with cd_1:
-            d_d1 = st.selectbox("Step 1 Dose (Dexa)", ["6 mg", "8 mg", "4 mg", "2 mg"], key="sel_d_d1")
-            d_f1 = st.selectbox("Step 1 Freq (Dexa)", ["OD", "BD", "OFF"], key="sel_d_f1")
-            d_dur1 = st.selectbox("Step 1 Duration (Dexa)", ["5 days", "3 days", "7 days", "10 days"], key="sel_d_dur1")
-            if d_f1 != "OFF":
-                dexa_steps_list.append(f"  - Step 1: Dexamethasone {d_d1} {d_f1} for {d_dur1}")
-
-        with cd_2:
-            d_d2 = st.selectbox("Step 2 Dose (Dexa)", ["4 mg", "2 mg", "1 mg"], key="sel_d_d2")
-            d_f2 = st.selectbox("Step 2 Freq (Dexa)", ["OD", "OFF"], key="sel_d_f2")
-            d_dur2 = st.selectbox("Step 2 Duration (Dexa)", ["5 days", "3 days", "Then OFF"], key="sel_d_dur2")
-            if d_f2 != "OFF":
-                dexa_steps_list.append(f"  - Step 2: Then {d_d2} {d_f2} for {d_dur2}")
-
-        dexa_regimen_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(dexa_steps_list)
-        st.text_area("Oral Dexamethasone Regimen Summary Box", value=dexa_regimen_summary, height=110)
 
 with tab6:
     st.header("6. Final Review & Export Options")
     st.subheader("AIM Rapid Review Clinic & Follow-Up Plan")
     aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="Review symptoms, fluid balance, repeat renal profile & electrolyte monitoring.", key="txt_aim_clinic_plan")
     other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups (Nephro/Cardio/Resp)", value="", key="txt_other_clinic_plan")
-    red_flags = st.text_area("Red Flag Warning Signs Provided to Patient", value="Severe dyspnea, chest discomfort, acute syncope, marked decrease in urine output, or sudden swelling.", key="txt_red_flags")
-    refer_back_criteria = st.text_area("Refer Back / Emergency Return Criteria (When to return to ED / clinic)", value="Recurrent or worsening shortness of breath at rest, acute chest pain/discomfort, high fever (>38°C), marked reduction in urine output (<500ml/day), acute giddiness/syncope, or severe pedal swelling.", key="txt_refer_back_criteria")
+    red_flags = st.text_area("Refer Back / Emergency Return Criteria Provided to Patient", value="Severe dyspnea at rest, acute chest pain, high fever (>38°C), marked reduction in urine output (<500ml/day), acute giddiness/syncope, or sudden pedal swelling.", key="txt_red_flags")
     mo_name1 = st.text_input("Medical Officer Name", value="", key="txt_mo1_name")
     mo_name2 = st.text_input("Medical Officer Incharged", value="", key="txt_mo2_name")
 
-    # Standing Orders Summary
-    standing_orders_summary = ""
-    so_items = []
-    if chk_so_vte: so_items.append(f"• VTE Prophylaxis: {so_vte_detail}")
-    if chk_so_io: so_items.append("• Strict Input / Output (I/O) Charting")
-    if chk_so_fluid_res: so_items.append(f"• Fluid Restriction: {so_fluid_res_amount}")
-    if chk_so_salt: so_items.append("• Low Salt / Cardiac Diet")
-    if chk_so_weight: so_items.append("• Daily Weight Monitoring")
-    if chk_so_cbg: so_items.append(f"• CBG Monitoring: {so_cbg_freq}")
-    if so_notes: so_items.append(f"• Standing Orders Remarks: {so_notes}")
-    if so_items:
-        standing_orders_summary = "Standing Orders & Ward Protocols:\n" + "\n".join(so_items) + "\n\n"
+    # Inotropes string helper
+    inotropes_str = ", ".join(inotropes_ward) if inotropes_ward else "Nil in ward"
+    if inotropes_remarks:
+        inotropes_str += f" ({inotropes_remarks})"
 
-    # Home Meds Reconciliation Summary
-    home_meds_summary = ""
-    if home_meds_list or hm_custom:
-        home_meds_summary = "[ PRE-ADMISSION HOME MEDS RECONCILIATION ]\n"
-        if home_meds_list:
-            home_meds_summary += "\n".join(home_meds_list) + "\n"
-        if hm_custom:
-            home_meds_summary += f"Remarks: {hm_custom}\n"
-        home_meds_summary += "\n"
+    # Format Standard Ward Care Summary
+    so_summary_items = []
+    if txt_so_fluid_balance_aim: so_summary_items.append(f"• Fluid Balance Aim: {txt_so_fluid_balance_aim}")
+    if chk_so_salt: so_summary_items.append("• Diet: Low Salt / Cardiac Diet Protocol")
+    if chk_so_dm_diet: so_summary_items.append("• Diet: Diabetic (DM) Diet Protocol")
+    if chk_so_cbg: so_summary_items.append(f"• DXT / Reflo Monitoring Target: {txt_so_dxt_target}")
+    if chk_so_vte: so_summary_items.append(f"• DVT Prophylaxis: {so_vte_detail}")
+    if chk_so_cardiac_mon: so_summary_items.append("• Monitoring: Continuous Cardiac Telemetry")
+    if chk_so_io: so_summary_items.append("• Nursing: Strict Input / Output (I/O) Charting")
+    if chk_so_weight: so_summary_items.append("• Nursing: Daily Weight Monitoring")
+    if chk_so_fluid_res: so_summary_items.append(f"• Fluid Restriction: {so_fluid_res_amount}")
+    if so_notes: so_summary_items.append(f"• Additional Orders/Remarks: {so_notes}")
+    
+    standing_orders_summary = "Standard Ward Care Orders (Individualised):\n" + "\n".join(so_summary_items) if so_summary_items else ""
+
+    # Inpatient Antibiotics/Medication text
+    inpatient_regimen_text = "\n".join(inmed_list) if inmed_list else "Nil specific IV antibiotics selected."
+    if inmed_custom:
+        inpatient_regimen_text += f"\n• Other Inpatient Meds/Infusions: {inmed_custom}"
 
     # Build Dynamic Plain Text Summary
     summary_text = (
@@ -1577,40 +1332,40 @@ with tab6:
     summary_text += "\nComorbidities:\n"
     if c_hf:
         hf_str = f"• Heart Failure: {hf_stage}"
-        if hf_subtype: hf_str += f" — {hf_subtype}"
-        if hf_detail: hf_str += f" ({hf_detail})"
+        if hf_subtype: hf_str += f" [{hf_subtype}]"
+        if hf_detail: hf_str += f": {hf_detail}"
         summary_text += f"{hf_str}\n"
-    if c_ckd_early: summary_text += f"• CKD: {ckd_stage_sel} ({ckd_baseline})\n" if ckd_baseline else f"• CKD: {ckd_stage_sel}\n"
-    if c_esrf: summary_text += f"• Advanced CKD / ESRF: {esrf_cat} ({esrf_detail})\n" if esrf_detail else f"• Advanced CKD / ESRF: {esrf_cat}\n"
+    if c_ckd_early: summary_text += f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}\n"
+    if c_esrf: summary_text += f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}\n"
     if c_cad: summary_text += f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}\n"
     if c_dm: summary_text += f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}\n"
     if c_htn: summary_text += "• Hypertension\n"
     if other_comorb: summary_text += f"• Other Comorbidities: {other_comorb}\n"
 
-    summary_text += "\nFunctional Status & Capacity:\n"
-    if frailty_selected: summary_text += f"• Mobility / Frailty: {', '.join(frailty_selected)}\n"
-    if nyha_mets != "Not Specified": summary_text += f"• NYHA / METS Functional Capacity: {nyha_mets}\n"
-    if func_notes: summary_text += f"• Functional / ADL Notes: {func_notes}\n"
-
-    inotropes_str = ", ".join(inotropes_ward) if inotropes_ward else "None / Not Required"
-    if inotropes_remarks:
-        inotropes_str += f" [Remarks: {inotropes_remarks}]"
+    if frailty_selected or nyha_mets != "Not Specified" or func_notes:
+        summary_text += "\nFunctional Status & Capacity:\n"
+        if frailty_selected: summary_text += f"• Mobility / Frailty: {', '.join(frailty_selected)}\n"
+        if nyha_mets != "Not Specified": summary_text += f"• NYHA / METS Capacity: {nyha_mets}\n"
+        if func_notes: summary_text += f"• Functional Notes: {func_notes}\n"
 
     summary_text += (
-        "\n[ 3. CLINICAL PROGRESS & RESUSCITATION DIRECTIVE ]\n"
+        "\n[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]\n"
         f"Main Presentation: {presentation}\n"
-        f"Acute Interventions: O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}\n"
-        f"Initial Bedside Scan by {int_scan_by}: {int_scan_findings}\n\n"
-        "Ward Progress:\n"
-        f"• Highest Oxygen Modality: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n"
-        f"• Concentrator Needed at Discharge: {o2_conc_dis} {f'(Duration: {o2_conc_duration})' if o2_conc_duration else ''}\n"
-        f"• Inotropic Support Required: {inotropes_str}\n\n"
+        f"Emergency Department (ED) / Primary Care Acute Interventions:\n"
+        f"• Oxygen: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''}\n"
+        f"• Fluid Bolus: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''}\n"
+        f"• Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n"
+        f"• ED / Pre-Ward POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n"
+        "Ward Clinical Progress:\n"
+        f"• Highest Oxygen Modality in Ward: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n"
+        f"• Oxygen Concentrator Needed at Discharge: {o2_conc_dis} {f'(Duration: {o2_conc_duration})' if o2_conc_duration else ''}\n"
+        f"• Ward Inotropic Support Required: {inotropes_str}\n\n"
         "Inpatient Medications & Treatment Regimen:\n"
         f"{inpatient_regimen_text}\n\n"
-        "POCUS & Diagnostics:\n"
-        f"• Lung: {pocus_lung} | Cardiac: {pocus_heart}\n"
+        "Ward POCUS & Diagnostics:\n"
+        f"• Cardiac: {pocus_heart} | Lung: {pocus_lung}\n"
         f"• PLR: {pocus_plr} | Vessels: {pocus_vessels} | Others: {pocus_others}\n"
-        f"• Interpretation: {pocus_interp}\n"
+        f"• Clinical Interpretation: {pocus_interp}\n"
         f"• ECG: {ecg_findings} | CXR: {cxr_findings} | Other Imagings: {other_ix}\n\n"
     )
 
@@ -1650,38 +1405,55 @@ with tab6:
     else:
         summary_text += "• Acute Dialysis: No\n"
 
-    resus_str = ", ".join(resus_code_selected) if resus_code_selected else "Unspecified / See Notes"
-    ceiling_items = []
-    if resus_hfnc: ceiling_items.append("HFNC")
-    if resus_niv: ceiling_items.append("NIV")
-    if resus_hfmo: ceiling_items.append("HFM/HFMO")
-    if resus_hd: ceiling_items.append("Acute Dialysis")
-    if resus_inotropes: ceiling_items.append("Vasopressors/Inotropes")
-    if resus_ab: ceiling_items.append("Antibiotics")
-    ceiling_str = ", ".join(ceiling_items) if ceiling_items else "NIL specified"
-
     summary_text += (
-        "\nRESUSCITATION DIRECTIVE & CEILING OF CARE:\n"
-        f"• Advanced Directive / Wish: {Advance_directive}\n"
-        f"• Resuscitation Status: {resus_str}\n"
-        f"• Maximum Ceiling Interventions: {ceiling_str}\n"
-        f"• Directives / Notes: {resus_notes}\n\n"
-        "[ 4. LABORATORY & DIAGNOSTIC TRENDS ]\n"
-        f"Flowsheet Trend Table ({date_adm_str} vs {date_mid1_str} vs {date_mid2_str} vs {date_mid3_str} vs {date_dis_str}):\n"
+        "\nResuscitation Code & Ceiling of Care:\n"
+        f"• Advanced Directive: {Advance_directive}\n"
+        f"• Resuscitation Status: {', '.join(resus_code_selected) if resus_code_selected else 'Full Code'}\n"
+        f"• Ceiling Interventions: {ceiling_str}\n"
+        f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}\n\n"
     )
 
-    for item in lab_params:
-        param, unit = _get_p_u(item)
-        p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
-        if v1 or v2 or v3 or v4 or v5:
-            unit_str = f"({p_unit})" if p_unit != "Custom" else ""
-            summary_text += f"  - {p_name:18s} {unit_str:15s}:  {v1:8s} | {v2:8s} | {v3:8s} | {v4:8s} | {v5:8s}\n"
+    if standing_orders_summary:
+        summary_text += f"{standing_orders_summary}\n\n"
 
-    summary_text += "\n[ 5. DISCHARGE MEDICATIONS ]\n"
+    # Section 4: ABG + Labs
+    summary_text += "[ 4. LABORATORY & DIAGNOSTIC TRENDS ]\n"
+    
+    # Check if ABG has data
+    has_abg = any(v for vals in abg_inputs.values() for v in vals)
+    if has_abg:
+        summary_text += f"Serial Arterial Blood Gas (ABG) Flowsheet:\n"
+        summary_text += f"{'Parameter':<18} | {abg_time_1:<10} | {abg_time_2:<10} | {abg_time_3:<10} | {abg_time_4:<10} | {abg_time_5:<10}\n"
+        summary_text += "-"*80 + "\n"
+        for label, vals in abg_inputs.items():
+            summary_text += f"{label:<18} | {vals[0]:<10} | {vals[1]:<10} | {vals[2]:<10} | {vals[3]:<10} | {vals[4]:<10}\n"
+        summary_text += "\n"
+
+    summary_text += f"Main Laboratory Flowsheet:\n"
+    summary_text += f"{'Parameter':<18} | {date_adm_str:<12} | {date_mid1_str:<12} | {date_mid2_str:<12} | {date_mid3_str:<12} | {date_dis_str:<12}\n"
+    summary_text += "-"*80 + "\n"
+    for p_name, (p_n, p_u, v1, v2, v3, v4, v5) in lab_inputs.items():
+        if v1 or v2 or v3 or v4 or v5:
+            lbl = f"{p_n} ({p_u})" if p_u != "Custom" else p_n
+            summary_text += f"{lbl:<18} | {v1:<12} | {v2:<12} | {v3:<12} | {v4:<12} | {v5:<12}\n"
+
+    summary_text += "\n[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]\n"
+    
+    # Group A: Continued / Adjusted Home Meds
+    summary_text += "Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n"
+    if continued_home_meds:
+        for name, stat, reason in continued_home_meds:
+            r_str = f" (Reason/Notes: {reason})" if reason else ""
+            summary_text += f"• {name} — [{stat}]{r_str}\n"
+    else:
+        summary_text += "• Nil pre-admission home medications continued.\n"
+
+    # Group B: Newly Initiated Discharge Meds
+    summary_text += "\nGroup B: Newly Initiated Discharge Medications:\n"
     med_idx = 1
     if m_panto: summary_text += f"{med_idx}. Pantoprazole: {val_panto}\n"; med_idx += 1
     if m_caco3: summary_text += f"{med_idx}. Calcium Carbonate: {val_caco3}\n"; med_idx += 1
-    if m_rocal: summary_text += f"{med_idx}. Rocaltriol: {val_rocal}\n"; med_idx += 1
+    if m_rocal: summary_text += f"{med_idx}. Rocaltrol: {val_rocal}\n"; med_idx += 1
     if m_sglt2: summary_text += f"{med_idx}. SGLT2i: {val_sglt2}\n"; med_idx += 1
     if m_spiro: summary_text += f"{med_idx}. Spironolactone: {val_spiro}\n"; med_idx += 1
     if m_fruse: summary_text += f"{med_idx}. Frusemide: {val_fruse}\n"; med_idx += 1
@@ -1699,30 +1471,38 @@ with tab6:
     if m_vit: summary_text += f"{med_idx}. Vitamins: {val_vit}\n"; med_idx += 1
     if m_morphine: summary_text += f"{med_idx}. Syp Morphine: {val_morphine}\n"; med_idx += 1
     if m_pcm: summary_text += f"{med_idx}. Paracetamol: {val_pcm}\n"; med_idx += 1
-    if med_custom: summary_text += f"Additional Meds: {med_custom}\n"
+    if med_custom: summary_text += f"• Additional Discharge Meds: {med_custom}\n"
 
     if chk_p_reg and pred_regimen_summary:
         summary_text += f"\n{pred_regimen_summary}\n"
     if chk_d_reg and dexa_regimen_summary:
         summary_text += f"\n{dexa_regimen_summary}\n"
 
+    # Withheld / Stopped Pre-admission Meds
+    summary_text += "\nPre-Admission Medications Withheld / Discontinued:\n"
+    if withheld_home_meds:
+        for name, stat, reason in withheld_home_meds:
+            r_str = f" (Reason: {reason})" if reason else ""
+            summary_text += f"• {name} — [{stat}]{r_str}\n"
+    else:
+        summary_text += "• Nil pre-admission home medications withheld or discontinued.\n"
+
     summary_text += (
-        "\n[ 6. PLAN & SAFETY-NETTING ]\n"
+        "\n[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]\n"
         f"• AIM Clinic Plan: {aim_clinic_plan}\n"
         f"• Other Clinic Follow-ups: {other_clinic_plan}\n"
-        f"• Red Flag Warning Signs: {red_flags}\n"
-        f"• Discharging MO: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}\n"
-        "================================================================================\n"
+        f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n"
+        f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________    Date: ________"
     )
 
+    # UI Section for Plain Text Box
     st.subheader("Generated Summary Preview")
-    st.text_area("Copyable Plain Text Summary (For Hospital EHR)", summary_text, height=350)
+    st.text_area("Plain Text Summary (Copyable for Electronic Health Record / HIS)", value=summary_text, height=350, key="txt_summary_preview")
 
-    # Word Generator Function
+    # Define DOCX & PDF generators for Discharge Summary
     def generate_docx():
         doc = docx.Document()
 
-        # Embed Hospital Logo if uploaded
         if logo_file is not None:
             try:
                 logo_file.seek(0)
@@ -1733,14 +1513,12 @@ with tab6:
             except Exception:
                 pass
 
-        # Style page
         section = doc.sections[0]
         section.top_margin = Inches(0.8)
         section.bottom_margin = Inches(0.8)
         section.left_margin = Inches(0.8)
         section.right_margin = Inches(0.8)
 
-        # Title
         p_title = doc.add_paragraph()
         run_t = p_title.add_run("ACUTE INTERNAL MEDICINE — RAPID REVIEW CLINIC DISCHARGE SUMMARY")
         run_t.bold = True
@@ -1748,7 +1526,6 @@ with tab6:
         run_t.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
         p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-        # Helper function for headings
         def add_sec_heading(title):
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(10)
@@ -1758,7 +1535,7 @@ with tab6:
             run.font.size = Pt(11)
             run.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
 
-        # Section 1: Demographics
+        # Section 1
         add_sec_heading("[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]")
         t1 = doc.add_table(rows=5, cols=2)
         t1.style = 'Table Grid'
@@ -1778,7 +1555,7 @@ with tab6:
         p_meta = doc.add_paragraph()
         p_meta.add_run(f"Contact No: {contact_num} | Caretaker: {caretaker}\nAddress: {address}").italic = True
 
-        # Section 2: Problem List
+        # Section 2
         add_sec_heading("[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]")
         p_prob = doc.add_paragraph()
         p_prob.add_run("Primary / Acute Discharge Diagnoses:\n").bold = True
@@ -1791,7 +1568,7 @@ with tab6:
         if p_poisoning: p_prob.add_run(f"• Poisoning: {poisoning_detail}\n")
         if p_pneu: p_prob.add_run(f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n")
         if p_snake: p_prob.add_run(f"• Snake Bite with Envenomation: {snake_detail}\n")
-        if p_acs: p_prob.add_run(f"• ACS ({acs_type}) - TIMI: {acs_timi}\n")
+        if p_acs: p_prob.add_run(f"• Acute Coronary Syndrome ({acs_type}) - TIMI: {acs_timi}\n")
         if s_acs: p_prob.add_run("• Secondary Acute Coronary Syndrome\n")
         if p_pe: p_prob.add_run(f"• Pulmonary Embolism ({pe_category}){f' [Resp Mod: {pe_resp_mod}]' if pe_resp_mod != 'None / Not Applicable' else ''}\n")
         if p_stroke_pri:
@@ -1810,103 +1587,139 @@ with tab6:
         if s_pe_sec: p_prob.add_run(f"• Pulmonary Embolism (Secondary){f': {s_pe_detail}' if s_pe_detail else ''}\n")
         if c_hf:
             hf_str = f"• Heart Failure: {hf_stage}"
-            if hf_subtype: hf_str += f" — {hf_subtype}"
-            if hf_detail: hf_str += f" ({hf_detail})"
+            if hf_subtype: hf_str += f" [{hf_subtype}]"
+            if hf_detail: hf_str += f": {hf_detail}"
             p_prob.add_run(f"{hf_str}\n")
-        if c_ckd_early: p_prob.add_run(f"• CKD: {ckd_stage_sel} ({ckd_baseline})\n" if ckd_baseline else f"• CKD: {ckd_stage_sel}\n")
-        if c_esrf: p_prob.add_run(f"• Advanced CKD / ESRF: {esrf_cat} ({esrf_detail})\n" if esrf_detail else f"• Advanced CKD / ESRF: {esrf_cat}\n")
+        if c_ckd_early: p_prob.add_run(f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}\n")
+        if c_esrf: p_prob.add_run(f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}\n")
         if c_cad: p_prob.add_run(f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}\n")
         if c_dm: p_prob.add_run(f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}\n")
         if c_htn: p_prob.add_run("• Hypertension\n")
         if other_comorb: p_prob.add_run(f"• Other Comorbidities: {other_comorb}\n")
 
-        p_prob.add_run("\nFunctional Status & Capacity:\n").bold = True
-        if frailty_selected: p_prob.add_run(f"• Mobility / Frailty: {', '.join(frailty_selected)}\n")
-        if nyha_mets != "Not Specified": p_prob.add_run(f"• NYHA / METS Functional Capacity: {nyha_mets}\n")
-        if func_notes: p_prob.add_run(f"• Functional / ADL Notes: {func_notes}\n")
+        if frailty_selected or nyha_mets != "Not Specified" or func_notes:
+            p_prob.add_run("\nFunctional Status & Capacity:\n").bold = True
+            if frailty_selected: p_prob.add_run(f"• Mobility / Frailty: {', '.join(frailty_selected)}\n")
+            if nyha_mets != "Not Specified": p_prob.add_run(f"• NYHA / METS Capacity: {nyha_mets}\n")
+            if func_notes: p_prob.add_run(f"• Functional Notes: {func_notes}\n")
 
-        # Section 3: Progress & Resuscitation
+        # Section 3
         add_sec_heading("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]")
         p_prog = doc.add_paragraph()
-        p_prog.add_run(f"Presentation: {presentation}\n")
-        p_prog.add_run(f"Acute Interventions: O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n")
-        p_prog.add_run(f"Bedside Scans ({int_scan_loc} by {int_scan_by if int_scan_by else 'Team'}):\n• ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'}\n• Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'[{scan_remarks}]' if scan_remarks else ''}\n")
-        p_prog.add_run(f"Ward Progress: Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}.\n\n")
+        p_prog.add_run(f"Main Presentation: {presentation}\n")
+        p_prog.add_run("Emergency Department (ED) / Primary Care Acute Interventions:\n").bold = True
+        p_prog.add_run(f"• Oxygen: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''}\n")
+        p_prog.add_run(f"• Fluid Bolus: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''}\n")
+        p_prog.add_run(f"• Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n")
+        p_prog.add_run(f"• ED / Pre-Ward POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n")
+
+        p_prog.add_run("Ward Clinical Progress:\n").bold = True
+        p_prog.add_run(f"• Highest Oxygen Modality: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n")
+        p_prog.add_run(f"• Oxygen Concentrator Needed: {o2_conc_dis} ({o2_conc_duration})\n")
+        p_prog.add_run(f"• Ward Inotropes: {inotropes_str}\n\n")
+
         if inmed_list:
             p_prog.add_run("Inpatient Medications & Treatment Administered:\n").bold = True
             for imline in inmed_list:
                 p_prog.add_run(f"{imline}\n")
             p_prog.add_run("\n")
-        p_prog.add_run(f"POCUS Summary: Cardiac: {pocus_heart} | Lung: {pocus_lung} | Vessels: {pocus_vessels}\n")
-        p_prog.add_run(f"Interpretation: {pocus_interp}\n")
-        p_prog.add_run(f"Diagnostics: ECG: {ecg_findings} | CXR: {cxr_findings} | Other Imagings: {other_ix}\n")
+
+        p_prog.add_run("Ward POCUS & Diagnostics:\n").bold = True
+        p_prog.add_run(f"• Cardiac: {pocus_heart} | Lung: {pocus_lung}\n")
+        p_prog.add_run(f"• PLR: {pocus_plr} | Vessels: {pocus_vessels} | Others: {pocus_others}\n")
+        p_prog.add_run(f"• Clinical Interpretation: {pocus_interp}\n")
+        p_prog.add_run(f"• Diagnostics: ECG: {ecg_findings} | CXR: {cxr_findings} | Other Imagings: {other_ix}\n")
         dial_info = f"Acute Dialysis: {dialysis_needed} {f'(Mode: {dialysis_mode}' + (f', Date: {dialysis_date}' if dialysis_date else '') + (f', Recovery: {renal_recovery}' if renal_recovery else '') + ')' if dialysis_needed == 'Yes' else ''}\n"
         p_prog.add_run(dial_info)
+
         if proc_summary_lines:
             p_prog.add_run("Inpatient Procedures Performed:\n").bold = True
             for pline in proc_summary_lines:
                 p_prog.add_run(f"{pline}\n")
 
-        # Resuscitation Highlight Box
+        # Resuscitation Box
         t_resus = doc.add_table(rows=1, cols=1)
         t_resus.style = 'Table Grid'
         cell = t_resus.rows[0].cells[0]
-        
         shd = parse_xml(r'<w:shd {} w:fill="FFF2CC"/>'.format(nsdecls('w')))
         cell._tc.get_or_add_tcPr().append(shd)
-        
         p_r = cell.paragraphs[0]
         run_r_head = p_r.add_run("RESUSCITATION STATUS & CEILING OF CARE:\n")
         run_r_head.bold = True
         run_r_head.font.color.rgb = RGBColor(0x99, 0x00, 0x00)
         p_r.add_run(f"• Advanced Directive / Wish: {Advance_directive}\n")
-        p_r.add_run(f"• Resuscitation Status: {resus_str}\n")
+        p_r.add_run(f"• Resuscitation Status: {', '.join(resus_code_selected) if resus_code_selected else 'Full Code'}\n")
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
 
         if standing_orders_summary:
-            p_prog.add_run(f"\n{standing_orders_summary}")
+            p_prog.add_run(f"\n\n{standing_orders_summary}")
 
-        # Section 4: 5-Column Lab Table
+        # Section 4: ABG + Labs
         add_sec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
         
+        # Serial ABG Table
+        if has_abg:
+            p_abg_hdr = doc.add_paragraph()
+            p_abg_hdr.add_run("Serial Arterial Blood Gas (ABG) Flowsheet:").bold = True
+            t_abg = doc.add_table(rows=len(abg_inputs)+1, cols=6)
+            t_abg.style = 'Table Grid'
+            abg_headers = ["Parameter", abg_time_1, abg_time_2, abg_time_3, abg_time_4, abg_time_5]
+            for idx, h in enumerate(abg_headers):
+                t_abg.rows[0].cells[idx].text = h
+                t_abg.rows[0].cells[idx].paragraphs[0].runs[0].bold = True
+            
+            for r_idx, (label, vals) in enumerate(abg_inputs.items(), start=1):
+                t_abg.rows[r_idx].cells[0].text = label
+                for c_idx in range(5):
+                    t_abg.rows[r_idx].cells[c_idx+1].text = vals[c_idx]
+            
+            doc.add_paragraph()
+
+        # Main Lab Table
+        p_lab_hdr = doc.add_paragraph()
+        p_lab_hdr.add_run("Main Laboratory Flowsheet:").bold = True
+        
         active_labs = []
-        for item in lab_params:
-            param, unit = _get_p_u(item)
-            p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
+        for p_name, (p_n, p_u, v1, v2, v3, v4, v5) in lab_inputs.items():
             if v1 or v2 or v3 or v4 or v5:
-                active_labs.append((p_name, p_unit, v1, v2, v3, v4, v5))
+                active_labs.append((p_n, p_u, v1, v2, v3, v4, v5))
         
         num_rows = len(active_labs) + 1
         t_labs = doc.add_table(rows=num_rows, cols=6)
         t_labs.style = 'Table Grid'
         
-        headers = ["Parameter", f"Admission ({date_adm_str})", f"Ward Day 1 ({date_mid1_str})", f"Ward Day 2 ({date_mid2_str})", f"Ward Day 3 ({date_mid3_str})", f"Predischarge ({date_dis_str})"]
-        for i, h in enumerate(headers):
-            cell = t_labs.rows[0].cells[i]
-            cell.text = h
-            cell.paragraphs[0].runs[0].font.bold = True
-            shd = parse_xml(r'<w:shd {} w:fill="1B365D"/>'.format(nsdecls('w')))
-            cell._tc.get_or_add_tcPr().append(shd)
-            cell.paragraphs[0].runs[0].font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        headers = ["Parameter", date_adm_str, date_mid1_str, date_mid2_str, date_mid3_str, date_dis_str]
+        for idx, h in enumerate(headers):
+            t_labs.rows[0].cells[idx].text = h
+            t_labs.rows[0].cells[idx].paragraphs[0].runs[0].bold = True
 
-        for row_idx, (p_name, p_unit, v1, v2, v3, v4, v5) in enumerate(active_labs, start=1):
-            t_labs.rows[row_idx].cells[0].text = f"{p_name} ({p_unit})" if p_unit != "Custom" else f"{p_name}"
-            t_labs.rows[row_idx].cells[1].text = v1
-            t_labs.rows[row_idx].cells[2].text = v2
-            t_labs.rows[row_idx].cells[3].text = v3
-            t_labs.rows[row_idx].cells[4].text = v4
-            t_labs.rows[row_idx].cells[5].text = v5
+        for r_idx, (p_n, p_u, v1, v2, v3, v4, v5) in enumerate(active_labs, start=1):
+            lbl = f"{p_n} ({p_u})" if p_u != "Custom" else p_n
+            t_labs.rows[r_idx].cells[0].text = lbl
+            t_labs.rows[r_idx].cells[1].text = v1
+            t_labs.rows[r_idx].cells[2].text = v2
+            t_labs.rows[r_idx].cells[3].text = v3
+            t_labs.rows[r_idx].cells[4].text = v4
+            t_labs.rows[r_idx].cells[5].text = v5
 
-        # Section 5: Meds & Plan
-        add_sec_heading("[ 5. DISCHARGE MEDICATIONS & RECONCILIATION ]")
+        # Section 5: Meds
+        add_sec_heading("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]")
         p_meds = doc.add_paragraph()
-        if home_meds_summary:
-            p_meds.add_run(f"{home_meds_summary}\n").bold = True
+        
+        p_meds.add_run("Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n").bold = True
+        if continued_home_meds:
+            for name, stat, reason in continued_home_meds:
+                r_str = f" (Reason/Notes: {reason})" if reason else ""
+                p_meds.add_run(f"• {name} — [{stat}]{r_str}\n")
+        else:
+            p_meds.add_run("• Nil pre-admission home medications continued.\n")
+
+        p_meds.add_run("\nGroup B: Newly Initiated Discharge Medications:\n").bold = True
         m_count = 1
         if m_panto: p_meds.add_run(f"{m_count}. Pantoprazole: {val_panto}\n"); m_count += 1
         if m_caco3: p_meds.add_run(f"{m_count}. Calcium Carbonate: {val_caco3}\n"); m_count += 1
-        if m_rocal: p_meds.add_run(f"{m_count}. Rocaltriol: {val_rocal}\n"); m_count += 1
+        if m_rocal: p_meds.add_run(f"{m_count}. Rocaltrol: {val_rocal}\n"); m_count += 1
         if m_sglt2: p_meds.add_run(f"{m_count}. SGLT2i: {val_sglt2}\n"); m_count += 1
         if m_spiro: p_meds.add_run(f"{m_count}. Spironolactone: {val_spiro}\n"); m_count += 1
         if m_fruse: p_meds.add_run(f"{m_count}. Frusemide: {val_fruse}\n"); m_count += 1
@@ -1924,18 +1737,27 @@ with tab6:
         if m_vit: p_meds.add_run(f"{m_count}. Vitamins: {val_vit}\n"); m_count += 1
         if m_morphine: p_meds.add_run(f"{m_count}. Syp Morphine: {val_morphine}\n"); m_count += 1
         if m_pcm: p_meds.add_run(f"{m_count}. Paracetamol: {val_pcm}\n"); m_count += 1
-        if med_custom: p_meds.add_run(f"Additional Meds: {med_custom}\n")
+        if med_custom: p_meds.add_run(f"• Additional Discharge Meds: {med_custom}\n")
 
         if chk_p_reg and pred_regimen_summary:
             p_meds.add_run(f"\n{pred_regimen_summary}\n").bold = True
         if chk_d_reg and dexa_regimen_summary:
             p_meds.add_run(f"\n{dexa_regimen_summary}\n").bold = True
 
-        add_sec_heading("[ 6. FOLLOW-UP PLAN & RED FLAGS ]")
+        p_meds.add_run("\nPre-Admission Medications Withheld / Discontinued:\n").bold = True
+        if withheld_home_meds:
+            for name, stat, reason in withheld_home_meds:
+                r_str = f" (Reason: {reason})" if reason else ""
+                p_meds.add_run(f"• {name} — [{stat}]{r_str}\n")
+        else:
+            p_meds.add_run("• Nil pre-admission home medications withheld or discontinued.\n")
+
+        # Section 6
+        add_sec_heading("[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]")
         p_plan = doc.add_paragraph()
         p_plan.add_run(f"• AIM Clinic Plan: {aim_clinic_plan}\n")
         p_plan.add_run(f"• Other Clinic Follow-ups: {other_clinic_plan}\n")
-        p_plan.add_run(f"• Red Flag Warnings: {red_flags}\n" + f"• Refer Back / Emergency Return Criteria: {refer_back_criteria}\n\n")
+        p_plan.add_run(f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n")
         p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
 
         target = io.BytesIO()
@@ -1975,28 +1797,10 @@ with tab6:
         )
 
         story = []
-
-        # Embed Hospital Logo if uploaded
-        if logo_file is not None:
-            try:
-                from PIL import Image as PILImage
-                from reportlab.platypus import Image as RLImage
-                logo_file.seek(0)
-                l_bytes = io.BytesIO(logo_file.read())
-                pil_img = PILImage.open(l_bytes)
-                w, h = pil_img.size
-                aspect = h / float(w)
-                l_bytes.seek(0)
-                rl_img = RLImage(l_bytes, width=120, height=120 * aspect)
-                rl_img.hAlign = 'CENTER'
-                story.append(rl_img)
-                story.append(Spacer(1, 4))
-            except Exception:
-                pass
         story.append(Paragraph("ACUTE INTERNAL MEDICINE — RAPID REVIEW CLINIC DISCHARGE SUMMARY", title_style))
         story.append(Spacer(1, 4))
 
-        # Section 1: Demographics Table
+        # Section 1
         story.append(Paragraph("[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]", h_style))
         demo_rows = [
             [Paragraph(f"<b>Patient Name:</b> {patient_name}", table_text), Paragraph(f"<b>RN / MRN:</b> {rn_mrn}", table_text)],
@@ -2020,7 +1824,7 @@ with tab6:
         story.append(Paragraph(f"<i>Contact No: {contact_num} | Caretaker: {caretaker}<br/>Address: {address}</i>", body_style))
         story.append(Spacer(1, 4))
 
-        # Section 2: Problem List
+        # Section 2
         story.append(Paragraph("[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]", h_style))
         prob_text = "<b>Primary / Acute Discharge Diagnoses:</b><br/>"
         p_items = []
@@ -2074,12 +1878,13 @@ with tab6:
         story.append(Paragraph(prob_text, body_style))
         story.append(Spacer(1, 4))
 
-        # Section 3: Progress & Resuscitation
+        # Section 3
         story.append(Paragraph("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]", h_style))
         prog_text = (
-            f"<b>Presentation:</b> {presentation}<br/>"
-            f"<b>Acute Interventions:</b> O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}<br/><b>Bedside Scans ({int_scan_loc} by {int_scan_by if int_scan_by else 'Team'}):</b><br/>• ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'}<br/>• Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'[{scan_remarks}]' if scan_remarks else ''}<br/>"
-            f"<b>Ward Progress:</b> Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}{f' [Remarks: {inotropes_remarks}]' if inotropes_remarks else ''}."
+            f"<b>Main Presentation:</b> {presentation}<br/>"
+            f"<b>ED / Primary Care Interventions:</b> O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}<br/>"
+            f"<b>ED / Pre-Ward POCUS (By {ed_pocus_performer}):</b> {ed_scan_findings if ed_scan_findings else 'N/A'}<br/>"
+            f"<b>Ward Progress:</b> Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Ward Inotropes: {inotropes_str}."
         )
         story.append(Paragraph(prog_text, body_style))
         story.append(Spacer(1, 4))
@@ -2087,12 +1892,10 @@ with tab6:
         resus_box_text = (
             "<b><font color='#990000'>RESUSCITATION STATUS & CEILING OF CARE:</font></b><br/>"
             f"• Advanced Directive / Wish: {Advance_directive}<br/>"
-            f"• Resuscitation Status: {resus_str}<br/>"
+            f"• Resuscitation Status: {', '.join(resus_code_selected) if resus_code_selected else 'Full Code'}<br/>"
             f"• Maximum Ceiling Interventions: {ceiling_str}<br/>"
             f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}"
         )
-        if standing_orders_summary:
-            prog_text += f"<br/><b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>"
         t_resus = Table([[Paragraph(resus_box_text, body_style)]], colWidths=[530])
         t_resus.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#FFF2CC')),
@@ -2105,37 +1908,33 @@ with tab6:
         story.append(t_resus)
         story.append(Spacer(1, 4))
 
-        # Section 4: 5-Column Lab Table
+        if standing_orders_summary:
+            story.append(Paragraph(f"<b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>", body_style))
+            story.append(Spacer(1, 4))
+
+        # Section 4
         story.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", h_style))
-        active_labs = []
-        for item in lab_params:
-            param, unit = _get_p_u(item)
-            p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
-            if v1 or v2 or v3 or v4 or v5:
-                active_labs.append((p_name, p_unit, v1, v2, v3, v4, v5))
-
-        if active_labs:
-            lab_table_data = [[
+        if has_abg:
+            story.append(Paragraph("<b>Serial Arterial Blood Gas (ABG) Flowsheet:</b>", body_style))
+            abg_table_data = [[
                 Paragraph("<b>Parameter</b>", table_hdr),
-                Paragraph(f"<b>Adm ({date_adm_str})</b>", table_hdr),
-                Paragraph(f"<b>Day 1 ({date_mid1_str})</b>", table_hdr),
-                Paragraph(f"<b>Day 2 ({date_mid2_str})</b>", table_hdr),
-                Paragraph(f"<b>Day 3 ({date_mid3_str})</b>", table_hdr),
-                Paragraph(f"<b>Discharge ({date_dis_str})</b>", table_hdr)
+                Paragraph(f"<b>{abg_time_1}</b>", table_hdr),
+                Paragraph(f"<b>{abg_time_2}</b>", table_hdr),
+                Paragraph(f"<b>{abg_time_3}</b>", table_hdr),
+                Paragraph(f"<b>{abg_time_4}</b>", table_hdr),
+                Paragraph(f"<b>{abg_time_5}</b>", table_hdr)
             ]]
-            for p_name, p_unit, v1, v2, v3, v4, v5 in active_labs:
-                p_lbl = f"<b>{p_name}</b> ({p_unit})" if p_unit != "Custom" else f"<b>{p_name}</b>"
-                lab_table_data.append([
-                    Paragraph(p_lbl, table_text),
-                    Paragraph(v1, table_text),
-                    Paragraph(v2, table_text),
-                    Paragraph(v3, table_text),
-                    Paragraph(v4, table_text),
-                    Paragraph(v5, table_text)
+            for label, vals in abg_inputs.items():
+                abg_table_data.append([
+                    Paragraph(f"<b>{label}</b>", table_text),
+                    Paragraph(vals[0], table_text),
+                    Paragraph(vals[1], table_text),
+                    Paragraph(vals[2], table_text),
+                    Paragraph(vals[3], table_text),
+                    Paragraph(vals[4], table_text)
                 ])
-
-            t_labs = Table(lab_table_data, colWidths=[130, 80, 80, 80, 80, 80])
-            t_labs.setStyle(TableStyle([
+            t_abg_pdf = Table(abg_table_data, colWidths=[130, 80, 80, 80, 80, 80])
+            t_abg_pdf.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
                 ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
                 ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
@@ -2145,21 +1944,61 @@ with tab6:
                 ('LEFTPADDING', (0,0), (-1,-1), 4),
                 ('RIGHTPADDING', (0,0), (-1,-1), 4),
             ]))
-            story.append(t_labs)
-        else:
-            story.append(Paragraph("<i>Nil active lab trend values recorded.</i>", body_style))
+            story.append(t_abg_pdf)
+            story.append(Spacer(1, 4))
 
+        story.append(Paragraph("<b>Main Laboratory Flowsheet:</b>", body_style))
+        lab_table_data = [[
+            Paragraph("<b>Parameter</b>", table_hdr),
+            Paragraph(f"<b>Adm ({date_adm_str})</b>", table_hdr),
+            Paragraph(f"<b>Day 1 ({date_mid1_str})</b>", table_hdr),
+            Paragraph(f"<b>Day 2 ({date_mid2_str})</b>", table_hdr),
+            Paragraph(f"<b>Day 3 ({date_mid3_str})</b>", table_hdr),
+            Paragraph(f"<b>Discharge ({date_dis_str})</b>", table_hdr)
+        ]]
+        for p_name, (p_n, p_u, v1, v2, v3, v4, v5) in lab_inputs.items():
+            if v1 or v2 or v3 or v4 or v5:
+                p_lbl = f"<b>{p_n}</b> ({p_u})" if p_u != "Custom" else f"<b>{p_n}</b>"
+                lab_table_data.append([
+                    Paragraph(p_lbl, table_text),
+                    Paragraph(v1, table_text),
+                    Paragraph(v2, table_text),
+                    Paragraph(v3, table_text),
+                    Paragraph(v4, table_text),
+                    Paragraph(v5, table_text)
+                ])
+
+        t_labs = Table(lab_table_data, colWidths=[130, 80, 80, 80, 80, 80])
+        t_labs.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
+            ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+            ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('TOPPADDING', (0,0), (-1,-1), 3),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+            ('LEFTPADDING', (0,0), (-1,-1), 4),
+            ('RIGHTPADDING', (0,0), (-1,-1), 4),
+        ]))
+        story.append(t_labs)
         story.append(Spacer(1, 4))
 
-        # Section 5: Medications
-        story.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & RECONCILIATION ]", h_style))
-        if home_meds_summary:
-            story.append(Paragraph(f"<b>{home_meds_summary.replace(chr(10), '<br/>')}</b>", body_style))
+        # Section 5
+        story.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]", h_style))
+        
+        m_pdf_text = "<b>Group A: Continued / Adjusted Pre-Admission (Home) Medications:</b><br/>"
+        if continued_home_meds:
+            for name, stat, reason in continued_home_meds:
+                r_str = f" (Reason: {reason})" if reason else ""
+                m_pdf_text += f"• {name} — [{stat}]{r_str}<br/>"
+        else:
+            m_pdf_text += "• Nil pre-admission home medications continued.<br/>"
+
+        m_pdf_text += "<br/><b>Group B: Newly Initiated Discharge Medications:</b><br/>"
         med_lines = []
         m_count = 1
         if m_panto: med_lines.append(f"{m_count}. Pantoprazole: {val_panto}"); m_count += 1
         if m_caco3: med_lines.append(f"{m_count}. Calcium Carbonate: {val_caco3}"); m_count += 1
-        if m_rocal: med_lines.append(f"{m_count}. Rocaltriol: {val_rocal}"); m_count += 1
+        if m_rocal: med_lines.append(f"{m_count}. Rocaltrol: {val_rocal}"); m_count += 1
         if m_sglt2: med_lines.append(f"{m_count}. SGLT2i: {val_sglt2}"); m_count += 1
         if m_spiro: med_lines.append(f"{m_count}. Spironolactone: {val_spiro}"); m_count += 1
         if m_fruse: med_lines.append(f"{m_count}. Frusemide: {val_fruse}"); m_count += 1
@@ -2179,22 +2018,29 @@ with tab6:
         if m_pcm: med_lines.append(f"{m_count}. Paracetamol: {val_pcm}"); m_count += 1
         if med_custom: med_lines.append(f"Additional Meds: {med_custom}")
 
-        meds_p_text = "<br/>".join(med_lines)
+        m_pdf_text += "<br/>".join(med_lines)
         if chk_p_reg and pred_regimen_summary:
-            meds_p_text += f"<br/><br/><b>{pred_regimen_summary.replace(chr(10), '<br/>')}</b>"
+            m_pdf_text += f"<br/><br/><b>{pred_regimen_summary.replace(chr(10), '<br/>')}</b>"
         if chk_d_reg and dexa_regimen_summary:
-            meds_p_text += f"<br/><br/><b>{dexa_regimen_summary.replace(chr(10), '<br/>')}</b>"
+            m_pdf_text += f"<br/><br/><b>{dexa_regimen_summary.replace(chr(10), '<br/>')}</b>"
 
-        story.append(Paragraph(meds_p_text if meds_p_text else "Nil discharge meds selected.", body_style))
+        m_pdf_text += "<br/><br/><b>Pre-Admission Medications Withheld / Discontinued:</b><br/>"
+        if withheld_home_meds:
+            for name, stat, reason in withheld_home_meds:
+                r_str = f" (Reason: {reason})" if reason else ""
+                m_pdf_text += f"• {name} — [{stat}]{r_str}<br/>"
+        else:
+            m_pdf_text += "• Nil pre-admission home medications withheld or discontinued.<br/>"
+
+        story.append(Paragraph(m_pdf_text, body_style))
         story.append(Spacer(1, 4))
 
-        # Section 6: Follow-Up & Red Flags
-        story.append(Paragraph("[ 6. FOLLOW-UP PLAN & RED FLAGS ]", h_style))
+        # Section 6
+        story.append(Paragraph("[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]", h_style))
         plan_text = (
             f"• <b>AIM Clinic Plan:</b> {aim_clinic_plan}<br/>"
             f"• <b>Other Clinic Follow-ups:</b> {other_clinic_plan}<br/>"
-            f"• <b>Red Flag Warnings:</b> {red_flags}<br/>"
-            f"• <b>Refer Back / Emergency Return Criteria:</b> {refer_back_criteria}<br/><br/>"
+            f"• <b>Refer Back / Emergency Return Criteria:</b> {red_flags}<br/><br/>"
             f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
         )
         story.append(Paragraph(plan_text, body_style))
@@ -2226,15 +2072,11 @@ with tab6:
         else:
             st.info("💡 **PDF Export Note**: Word (.docx) export is ready! To enable PDF downloads, add `reportlab` to your `requirements.txt` file in GitHub.")
 
-
-    st.markdown("---")
-    
-    # ---------------------------------------------------------
     # SECTION B: CLINICAL REFERRAL LETTER EXPORTER
-    # ---------------------------------------------------------
+    st.markdown("---")
     st.subheader("✉️ Section B: Clinical Referral Letter Exporter")
-    st.caption("⚡ Generate a formal consultation/referral letter for outpatient clinics, KKs, or inter-hospital transfers.")
-    
+    st.caption("⚡ Generate a formal consultation/referral letter formatted identically to the full discharge summary for outpatient clinics, KKs, or inter-hospital transfers.")
+
     col_ref1, col_ref2 = st.columns(2)
     with col_ref1:
         ref_target_facility = st.text_input("Target Referral Facility / Clinic", value="Klinik Kesihatan / Hospital Cluster", key="txt_ref_facility")
@@ -2247,84 +2089,25 @@ with tab6:
         "================================================================================\n"
         " CLINICAL CONSULTATION / REFERRAL LETTER\n"
         "================================================================================\n\n"
-        f"To: {ref_target_dept} ({ref_target_facility})\n"
-        f"Urgency: {ref_urgency}\n"
-        f"Date: {dis_date}\n\n"
-        "[ PATIENT DETAILS ]\n"
-        f"Name: {patient_name}    RN/MRN: {rn_mrn}\n"
-        f"IC/Passport: {ic_passport}    Age/Sex: {age_sex}\n"
-        f"Contact: {contact_num}    Caretaker: {caretaker}\n\n"
-        "[ REASON FOR REFERRAL & CLINICAL QUESTION ]\n"
-        f"{ref_reason}\n\n"
-        "[ ACTIVE CLINICAL SUMMARY & COMORBIDITIES ]\n"
-    )
-    if p_ccf or p_apo or p_copd or p_bronch or p_ild or p_sepsis or p_poisoning or p_pneu or p_snake or p_acs or s_acs or p_pe or p_stroke_pri or p_withdrawal or p_seizure or other_primary:
-        referral_text += "Primary Issues:\n"
-        if p_ccf: referral_text += "• Decompensated Heart Failure\n"
-        if p_apo: referral_text += "• Acute Pulmonary Edema\n"
-        if p_copd: referral_text += "• Acute Exacerbation of COPD / Asthma\n"
-        if p_bronch: referral_text += f"• Bronchiectasis ({bronch_type}): {bronch_detail}\n"
-        if p_ild: referral_text += f"• Interstitial Lung Disease ({ild_type}): {ild_detail}\n"
-        if p_sepsis: referral_text += f"• Severe Sepsis: {sepsis_source}\n"
-        if p_pneu: referral_text += f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n"
-        if p_acs: referral_text += f"• ACS ({acs_type}) - TIMI: {acs_timi}\n"
-        if p_pe: referral_text += f"• Pulmonary Embolism ({pe_category})\n"
-        if p_stroke_pri: referral_text += f"• Acute Stroke ({stroke_type}): {stroke_subtype}\n"
-        if other_primary: referral_text += f"• Others: {other_primary}\n"
-    
-    referral_text += "\nComorbidities:\n"
-    if c_hf:
-        hf_str = f"• Heart Failure ({hf_stage})"
-        if hf_subtype: hf_str += f" [{hf_subtype}]"
-        if hf_detail: hf_str += f": {hf_detail}"
-        referral_text += f"{hf_str}\n"
-    if c_ckd_early: referral_text += f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}\n"
-    if c_esrf: referral_text += f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}\n"
-    if c_cad: referral_text += f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}\n"
-    if c_dm: referral_text += f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}\n"
-    if c_htn: referral_text += "• Hypertension\n"
-
-    if home_meds_summary:
-        referral_text += f"\n{home_meds_summary}"
-    referral_text += f"[ CURRENT DISCHARGE MEDICATIONS ]\n"
-    r_med_count = 1
-    if m_panto: referral_text += f"{r_med_count}. Pantoprazole: {val_panto}\n"; r_med_count += 1
-    if m_caco3: referral_text += f"{r_med_count}. Calcium Carbonate: {val_caco3}\n"; r_med_count += 1
-    if m_rocal: referral_text += f"{r_med_count}. Rocaltrol: {val_rocal}\n"; r_med_count += 1
-    if m_sglt2: referral_text += f"{r_med_count}. SGLT2i: {val_sglt2}\n"; r_med_count += 1
-    if m_spiro: referral_text += f"{r_med_count}. Spironolactone: {val_spiro}\n"; r_med_count += 1
-    if m_fruse: referral_text += f"{r_med_count}. Frusemide: {val_fruse}\n"; r_med_count += 1
-    if m_amlo: referral_text += f"{r_med_count}. Amlodipine: {val_amlo}\n"; r_med_count += 1
-    if m_glyprin: referral_text += f"{r_med_count}. Glyprin / Aspirin: {val_glyprin}\n"; r_med_count += 1
-    if m_atorva: referral_text += f"{r_med_count}. Atorvastatin: {val_atorva}\n"; r_med_count += 1
-    if m_biso: referral_text += f"{r_med_count}. Bisoprolol: {val_biso}\n"; r_med_count += 1
-    if m_perin: referral_text += f"{r_med_count}. Perindopril: {val_perin}\n"; r_med_count += 1
-    if m_arni: referral_text += f"{r_med_count}. ARNI: {val_arni}\n"; r_med_count += 1
-    if m_metformin: referral_text += f"{r_med_count}. Metformin: {val_metformin}\n"; r_med_count += 1
-    if m_gliclazide: referral_text += f"{r_med_count}. Gliclazide: {val_gliclazide}\n"; r_med_count += 1
-    if m_insulin: referral_text += f"{r_med_count}. Insulin: {val_insulin}\n"; r_med_count += 1
-    if med_custom: referral_text += f"Additional Meds: {med_custom}\n"
-
-    referral_text += (
-        f"\nThank you for your clinical review and co-management.\n\n"
-        f"Referring Doctor: {mo_name1} {f'(Team: {attending_dr})' if attending_dr else ''}\n"
-        f"Department: Acute Internal Medicine (AIM), Hospital Bukit Mertajam\n"
-        f"Signature: ______________________    Date: {dis_date}\n"
+        f"Target Facility / Clinic: {ref_target_facility}\n"
+        f"Receiving Specialist: {ref_target_dept}\n"
+        f"Urgency Level: {ref_urgency}    Date of Referral: {dis_date}\n\n"
+        f"Primary Reason for Referral & Clinical Question:\n{ref_reason}\n\n"
+        + summary_text
     )
 
-    st.text_area("Plain Text Referral Letter (Copyable for EHR)", value=referral_text, height=300, key="txt_ref_letter_box")
+    st.text_area("Plain Text Referral Letter (Copyable for EHR)", value=referral_text, height=300, key="txt_referral_preview")
 
     def generate_referral_docx():
         rdoc = docx.Document()
         
-        # Embed Hospital Logo if uploaded
         if logo_file is not None:
             try:
                 logo_file.seek(0)
-                p_logo = rdoc.add_paragraph()
-                p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                run_logo = p_logo.add_run()
-                run_logo.add_picture(io.BytesIO(logo_file.read()), width=Inches(1.5))
+                rp_logo = rdoc.add_paragraph()
+                rp_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                rrun_logo = rp_logo.add_run()
+                rrun_logo.add_picture(io.BytesIO(logo_file.read()), width=Inches(1.5))
             except Exception:
                 pass
 
@@ -2335,7 +2118,7 @@ with tab6:
         rsec.right_margin = Inches(0.8)
 
         rtitle = rdoc.add_paragraph()
-        rrun = rtitle.add_run("CLINICAL CONSULTATION & REFERRAL LETTER")
+        rrun = rtitle.add_run("CLINICAL CONSULTATION / REFERRAL LETTER")
         rrun.bold = True
         rrun.font.size = Pt(14)
         rrun.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
@@ -2350,8 +2133,7 @@ with tab6:
             run.font.size = Pt(11)
             run.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
 
-        # Section: Target & Reason
-        add_rsec_heading("[ REFERRAL RECIPIENT & CLINICAL OBJECTIVE ]")
+        add_rsec_heading("[ RECIPIENT & REFERRAL HEADER ]")
         t_ref = rdoc.add_table(rows=2, cols=2)
         t_ref.style = 'Table Grid'
         t_ref.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -2361,23 +2143,14 @@ with tab6:
         t_ref.rows[1].cells[1].text = f"Date of Referral: {dis_date}"
 
         p_reason = rdoc.add_paragraph()
-        p_reason.paragraph_format.space_before = Pt(4)
+        p_reason.paragraph_format.space_before = Pt(6)
         p_reason.add_run("Primary Reason for Referral & Clinical Question:\n").bold = True
         p_reason.add_run(f"{ref_reason}\n")
 
-        # Section 1: Demographics
         add_rsec_heading("[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]")
         t1 = rdoc.add_table(rows=5, cols=2)
         t1.style = 'Table Grid'
         t1.alignment = WD_TABLE_ALIGNMENT.CENTER
-            
-        row_data = [
-            (f"Patient Name: {patient_name}", f"RN / MRN: {rn_mrn}"),
-            (f"IC / Passport: {ic_passport}", f"Age / Sex: {age_sex}"),
-            (f"Admission Date: {adm_date}", f"Discharge Date: {dis_date}"),
-            (f"Referral Source: {referral_place} ({referral_other})", f"Ward / Bed: {ward_bed}"),
-            (f"Attending Doctor: {attending_dr}", f"Subspecialty Team: {subspec_team}")
-        ]
         for idx, (c1, c2) in enumerate(row_data):
             t1.rows[idx].cells[0].text = c1
             t1.rows[idx].cells[1].text = c2
@@ -2385,7 +2158,6 @@ with tab6:
         p_meta = rdoc.add_paragraph()
         p_meta.add_run(f"Contact No: {contact_num} | Caretaker: {caretaker}\nAddress: {address}").italic = True
 
-        # Section 2: Problem List & Comorbidities
         add_rsec_heading("[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]")
         p_prob = rdoc.add_paragraph()
         p_prob.add_run("Primary / Acute Discharge Diagnoses:\n").bold = True
@@ -2398,7 +2170,7 @@ with tab6:
         if p_poisoning: p_prob.add_run(f"• Poisoning: {poisoning_detail}\n")
         if p_pneu: p_prob.add_run(f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n")
         if p_snake: p_prob.add_run(f"• Snake Bite with Envenomation: {snake_detail}\n")
-        if p_acs: p_prob.add_run(f"• ACS ({acs_type}) - TIMI: {acs_timi}\n")
+        if p_acs: p_prob.add_run(f"• Acute Coronary Syndrome ({acs_type}) - TIMI: {acs_timi}\n")
         if s_acs: p_prob.add_run("• Secondary Acute Coronary Syndrome\n")
         if p_pe: p_prob.add_run(f"• Pulmonary Embolism ({pe_category}){f' [Resp Mod: {pe_resp_mod}]' if pe_resp_mod != 'None / Not Applicable' else ''}\n")
         if p_stroke_pri:
@@ -2416,10 +2188,10 @@ with tab6:
         if s_stroke: p_prob.add_run(f"• Stroke (Secondary){f': {s_stroke_detail}' if s_stroke_detail else ''}\n")
         if s_pe_sec: p_prob.add_run(f"• Pulmonary Embolism (Secondary){f': {s_pe_detail}' if s_pe_detail else ''}\n")
         if c_hf:
-            hf_str = f"• Heart Failure ({hf_stage})"
+            hf_str = f"• Heart Failure: {hf_stage}"
             if hf_subtype: hf_str += f" [{hf_subtype}]"
             if hf_detail: hf_str += f": {hf_detail}"
-            p_prob.add_run(hf_str + "\n")
+            p_prob.add_run(f"{hf_str}\n")
         if c_ckd_early: p_prob.add_run(f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}\n")
         if c_esrf: p_prob.add_run(f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}\n")
         if c_cad: p_prob.add_run(f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}\n")
@@ -2427,77 +2199,109 @@ with tab6:
         if c_htn: p_prob.add_run("• Hypertension\n")
         if other_comorb: p_prob.add_run(f"• Other Comorbidities: {other_comorb}\n")
 
-        p_prob.add_run("\nFunctional Status & Capacity:\n").bold = True
-        if frailty_selected: p_prob.add_run(f"• Mobility / Frailty: {', '.join(frailty_selected)}\n")
-        if nyha_mets != "Not Specified": p_prob.add_run(f"• NYHA / METS Functional Capacity: {nyha_mets}\n")
-        if func_notes: p_prob.add_run(f"• Functional / ADL Notes: {func_notes}\n")
+        if frailty_selected or nyha_mets != "Not Specified" or func_notes:
+            p_prob.add_run("\nFunctional Status & Capacity:\n").bold = True
+            if frailty_selected: p_prob.add_run(f"• Mobility / Frailty: {', '.join(frailty_selected)}\n")
+            if nyha_mets != "Not Specified": p_prob.add_run(f"• NYHA / METS Capacity: {nyha_mets}\n")
+            if func_notes: p_prob.add_run(f"• Functional Notes: {func_notes}\n")
 
-        # Section 3: Progress & Resuscitation
         add_rsec_heading("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]")
         p_prog = rdoc.add_paragraph()
-        p_prog.add_run(f"Presentation: {presentation}\n")
-        p_prog.add_run(f"Acute Interventions: O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n")
-        p_prog.add_run(f"Bedside Scans ({int_scan_loc} by {int_scan_by if int_scan_by else 'Team'}):\n• ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'}\n• Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'[{scan_remarks}]' if scan_remarks else ''}\n")
-        p_prog.add_run(f"Ward Progress: Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}{f' [Remarks: {inotropes_remarks}]' if inotropes_remarks else ''}.\n\n")
+        p_prog.add_run(f"Main Presentation: {presentation}\n")
+        p_prog.add_run("Emergency Department (ED) / Primary Care Acute Interventions:\n").bold = True
+        p_prog.add_run(f"• Oxygen: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''}\n")
+        p_prog.add_run(f"• Fluid Bolus: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''}\n")
+        p_prog.add_run(f"• Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}\n")
+        p_prog.add_run(f"• ED / Pre-Ward POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n")
 
-        # Resuscitation Box
+        p_prog.add_run("Ward Clinical Progress:\n").bold = True
+        p_prog.add_run(f"• Highest Oxygen Modality: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n")
+        p_prog.add_run(f"• Oxygen Concentrator Needed: {o2_conc_dis} ({o2_conc_duration})\n")
+        p_prog.add_run(f"• Ward Inotropes: {inotropes_str}\n\n")
+
+        if inmed_list:
+            p_prog.add_run("Inpatient Medications & Treatment Administered:\n").bold = True
+            for imline in inmed_list:
+                p_prog.add_run(f"{imline}\n")
+            p_prog.add_run("\n")
+
+        p_prog.add_run("Ward POCUS & Diagnostics:\n").bold = True
+        p_prog.add_run(f"• Cardiac: {pocus_heart} | Lung: {pocus_lung}\n")
+        p_prog.add_run(f"• PLR: {pocus_plr} | Vessels: {pocus_vessels} | Others: {pocus_others}\n")
+        p_prog.add_run(f"• Clinical Interpretation: {pocus_interp}\n")
+        p_prog.add_run(f"• Diagnostics: ECG: {ecg_findings} | CXR: {cxr_findings} | Other Imagings: {other_ix}\n")
+        p_prog.add_run(dial_info)
+
+        if proc_summary_lines:
+            p_prog.add_run("Inpatient Procedures Performed:\n").bold = True
+            for pline in proc_summary_lines:
+                p_prog.add_run(f"{pline}\n")
+
         t_resus = rdoc.add_table(rows=1, cols=1)
-        t_resus.alignment = WD_TABLE_ALIGNMENT.CENTER
-        cell = t_resus.cell(0, 0)
-        tcPr = cell._tc.get_or_add_tcPr()
+        t_resus.style = 'Table Grid'
+        rcell = t_resus.rows[0].cells[0]
         shd = parse_xml(r'<w:shd {} w:fill="FFF2CC"/>'.format(nsdecls('w')))
-        tcPr.append(shd)
+        rcell._tc.get_or_add_tcPr().append(shd)
+        p_r = rcell.paragraphs[0]
+        run_r_head = p_r.add_run("RESUSCITATION STATUS & CEILING OF CARE:\n")
+        run_r_head.bold = True
+        run_r_head.font.color.rgb = RGBColor(0x99, 0x00, 0x00)
+        p_r.add_run(f"• Advanced Directive / Wish: {Advance_directive}\n")
+        p_r.add_run(f"• Resuscitation Status: {', '.join(resus_code_selected) if resus_code_selected else 'Full Code'}\n")
+        p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
+        p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
 
-        p_res = cell.paragraphs[0]
-        p_res.add_run("RESUSCITATION STATUS & CEILING OF CARE:\n").bold = True
-        p_res.runs[0].font.color.rgb = RGBColor(0x99, 0x00, 0x00)
-        p_res.add_run(f"• Advanced Directive / Wish: {Advance_directive}\n")
-        p_res.add_run(f"• Resuscitation Status: {resus_str}\n")
-        p_res.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
-        p_res.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
+        if standing_orders_summary:
+            p_prog.add_run(f"\n\n{standing_orders_summary}")
 
-        # Section 4: 5-Column Lab Table
         add_rsec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
-        active_labs = []
-        for item in lab_params:
-            param, unit = _get_p_u(item)
-            p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
-            if v1 or v2 or v3 or v4 or v5:
-                active_labs.append((p_name, p_unit, v1, v2, v3, v4, v5))
-
-        if active_labs:
-            t_labs = rdoc.add_table(rows=len(active_labs) + 1, cols=6)
-            t_labs.style = 'Table Grid'
-            t_labs.alignment = WD_TABLE_ALIGNMENT.CENTER
+        if has_abg:
+            p_abg_hdr = rdoc.add_paragraph()
+            p_abg_hdr.add_run("Serial Arterial Blood Gas (ABG) Flowsheet:").bold = True
+            t_abg = rdoc.add_table(rows=len(abg_inputs)+1, cols=6)
+            t_abg.style = 'Table Grid'
+            abg_headers = ["Parameter", abg_time_1, abg_time_2, abg_time_3, abg_time_4, abg_time_5]
+            for idx, h in enumerate(abg_headers):
+                t_abg.rows[0].cells[idx].text = h
+                t_abg.rows[0].cells[idx].paragraphs[0].runs[0].bold = True
             
-            headers = ["Parameter", f"Adm ({date_adm_str})", f"Day 1 ({date_mid1_str})", f"Day 2 ({date_mid2_str})", f"Day 3 ({date_mid3_str})", f"Discharge ({date_dis_str})"]
-            for c_idx, h_text in enumerate(headers):
-                cell_h = t_labs.rows[0].cells[c_idx]
-                cell_h.text = h_text
-                shd_h = parse_xml(r'<w:shd {} w:fill="1B365D"/>'.format(nsdecls('w')))
-                cell_h._tc.get_or_add_tcPr().append(shd_h)
-                for p in cell_h.paragraphs:
-                    for r in p.runs:
-                        r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-                        r.font.bold = True
+            for r_idx, (label, vals) in enumerate(abg_inputs.items(), start=1):
+                t_abg.rows[r_idx].cells[0].text = label
+                for c_idx in range(5):
+                    t_abg.rows[r_idx].cells[c_idx+1].text = vals[c_idx]
+            
+            rdoc.add_paragraph()
 
-            for r_idx, (p_name, p_unit, v1, v2, v3, v4, v5) in enumerate(active_labs, start=1):
-                p_lbl = f"{p_name} ({p_unit})" if p_unit != "Custom" else p_name
-                t_labs.rows[r_idx].cells[0].text = p_lbl
-                t_labs.rows[r_idx].cells[1].text = v1
-                t_labs.rows[r_idx].cells[2].text = v2
-                t_labs.rows[r_idx].cells[3].text = v3
-                t_labs.rows[r_idx].cells[4].text = v4
-                t_labs.rows[r_idx].cells[5].text = v5
-        else:
-            p_nolab = rdoc.add_paragraph()
-            p_nolab.add_run("Nil active lab trend values recorded.").italic = True
+        p_lab_hdr = rdoc.add_paragraph()
+        p_lab_hdr.add_run("Main Laboratory Flowsheet:").bold = True
+        
+        t_labs = rdoc.add_table(rows=num_rows, cols=6)
+        t_labs.style = 'Table Grid'
+        for idx, h in enumerate(headers):
+            t_labs.rows[0].cells[idx].text = h
+            t_labs.rows[0].cells[idx].paragraphs[0].runs[0].bold = True
 
-        # Section 5: Medications
-        add_rsec_heading("[ 5. DISCHARGE MEDICATIONS & RECONCILIATION ]")
+        for r_idx, (p_n, p_u, v1, v2, v3, v4, v5) in enumerate(active_labs, start=1):
+            lbl = f"{p_n} ({p_u})" if p_u != "Custom" else p_n
+            t_labs.rows[r_idx].cells[0].text = lbl
+            t_labs.rows[r_idx].cells[1].text = v1
+            t_labs.rows[r_idx].cells[2].text = v2
+            t_labs.rows[r_idx].cells[3].text = v3
+            t_labs.rows[r_idx].cells[4].text = v4
+            t_labs.rows[r_idx].cells[5].text = v5
+
+        add_rsec_heading("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]")
         p_meds = rdoc.add_paragraph()
-        if home_meds_summary:
-            p_meds.add_run(f"{home_meds_summary}\n").bold = True
+        
+        p_meds.add_run("Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n").bold = True
+        if continued_home_meds:
+            for name, stat, reason in continued_home_meds:
+                r_str = f" (Reason/Notes: {reason})" if reason else ""
+                p_meds.add_run(f"• {name} — [{stat}]{r_str}\n")
+        else:
+            p_meds.add_run("• Nil pre-admission home medications continued.\n")
+
+        p_meds.add_run("\nGroup B: Newly Initiated Discharge Medications:\n").bold = True
         m_count = 1
         if m_panto: p_meds.add_run(f"{m_count}. Pantoprazole: {val_panto}\n"); m_count += 1
         if m_caco3: p_meds.add_run(f"{m_count}. Calcium Carbonate: {val_caco3}\n"); m_count += 1
@@ -2519,289 +2323,103 @@ with tab6:
         if m_vit: p_meds.add_run(f"{m_count}. Vitamins: {val_vit}\n"); m_count += 1
         if m_morphine: p_meds.add_run(f"{m_count}. Syp Morphine: {val_morphine}\n"); m_count += 1
         if m_pcm: p_meds.add_run(f"{m_count}. Paracetamol: {val_pcm}\n"); m_count += 1
-        if med_custom: p_meds.add_run(f"Additional Meds: {med_custom}\n")
+        if med_custom: p_meds.add_run(f"• Additional Discharge Meds: {med_custom}\n")
 
         if chk_p_reg and pred_regimen_summary:
             p_meds.add_run(f"\n{pred_regimen_summary}\n").bold = True
         if chk_d_reg and dexa_regimen_summary:
             p_meds.add_run(f"\n{dexa_regimen_summary}\n").bold = True
 
-        add_rsec_heading("[ 6. FOLLOW-UP PLAN & SIGN-OFF ]")
+        p_meds.add_run("\nPre-Admission Medications Withheld / Discontinued:\n").bold = True
+        if withheld_home_meds:
+            for name, stat, reason in withheld_home_meds:
+                r_str = f" (Reason: {reason})" if reason else ""
+                p_meds.add_run(f"• {name} — [{stat}]{r_str}\n")
+        else:
+            p_meds.add_run("• Nil pre-admission home medications withheld or discontinued.\n")
+
+        add_rsec_heading("[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]")
         p_plan = rdoc.add_paragraph()
         p_plan.add_run(f"• AIM Clinic Plan: {aim_clinic_plan}\n")
         p_plan.add_run(f"• Other Clinic Follow-ups: {other_clinic_plan}\n")
-        p_plan.add_run(f"• Red Flag Warnings: {red_flags}\n" + f"• Refer Back / Emergency Return Criteria: {refer_back_criteria}\n\n")
+        p_plan.add_run(f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n")
         p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
 
-        rtarget = io.BytesIO()
-        rdoc.save(rtarget)
-        return rtarget.getvalue()
+        target = io.BytesIO()
+        rdoc.save(target)
+        return target.getvalue()
 
     def generate_referral_pdf():
         if not globals().get("HAS_REPORTLAB", False):
             return None
         buffer = io.BytesIO()
-        rstory = []
-        
-        # Embed Hospital Logo if uploaded
-        if logo_file is not None:
-            try:
-                from PIL import Image as PILImage
-                from reportlab.platypus import Image as RLImage
-                logo_file.seek(0)
-                l_bytes = io.BytesIO(logo_file.read())
-                pil_img = PILImage.open(l_bytes)
-                w, h = pil_img.size
-                aspect = h / float(w)
-                l_bytes.seek(0)
-                rl_img = RLImage(l_bytes, width=120, height=120 * aspect)
-                rl_img.hAlign = 'CENTER'
-                rstory.append(rl_img)
-                rstory.append(Spacer(1, 4))
-            except Exception:
-                pass
-
         doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=30, rightMargin=30, topMargin=30, bottomMargin=30)
         styles = getSampleStyleSheet()
 
-        title_style = ParagraphStyle(
-            'DocTitle', parent=styles['Heading1'], fontName='Helvetica-Bold', fontSize=12,
-            textColor=colors.HexColor('#1B365D'), alignment=1, spaceAfter=6
-        )
+        rtitle_style = ParagraphStyle('RTitle', parent=styles['Heading1'], fontName='Helvetica-Bold', fontSize=12, textColor=colors.HexColor('#1B365D'), alignment=1, spaceAfter=6)
+        rh_style = ParagraphStyle('RHead', parent=styles['Heading2'], fontName='Helvetica-Bold', fontSize=9.5, textColor=colors.HexColor('#1B365D'), spaceBefore=6, spaceAfter=3)
+        body_style = ParagraphStyle('RBody', parent=styles['Normal'], fontName='Helvetica', fontSize=8, leading=10.5, spaceAfter=2)
+        table_text = ParagraphStyle('RTableText', parent=styles['Normal'], fontName='Helvetica', fontSize=7.5, leading=9.5)
+        table_hdr = ParagraphStyle('RTableHdr', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=7.5, leading=9.5, textColor=colors.white)
 
-        h_style = ParagraphStyle(
-            'SecHeading', parent=styles['Heading2'], fontName='Helvetica-Bold', fontSize=9.5,
-            textColor=colors.HexColor('#1B365D'), spaceBefore=6, spaceAfter=3
-        )
-
-        body_style = ParagraphStyle(
-            'BodyTextCustom', parent=styles['Normal'], fontName='Helvetica', fontSize=8,
-            leading=10.5, spaceAfter=2
-        )
-
-        table_text = ParagraphStyle(
-            'TableText', parent=styles['Normal'], fontName='Helvetica', fontSize=7.5,
-            leading=9.5
-        )
-
-        table_hdr = ParagraphStyle(
-            'TableHdr', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=7.5,
-            leading=9.5, textColor=colors.white
-        )
-
-        rstory.append(Paragraph("CLINICAL CONSULTATION & REFERRAL LETTER", title_style))
+        rstory = []
+        rstory.append(Paragraph("CLINICAL CONSULTATION / REFERRAL LETTER", rtitle_style))
         rstory.append(Spacer(1, 4))
 
-        # Section: Target & Reason
-        rstory.append(Paragraph("[ REFERRAL RECIPIENT & CLINICAL OBJECTIVE ]", h_style))
-        ref_meta_rows = [
-            [Paragraph(f"<b>Target Facility:</b> {ref_target_facility}", table_text), Paragraph(f"<b>Receiving Specialist:</b> {ref_target_dept}", table_text)],
+        rstory.append(Paragraph("[ RECIPIENT & REFERRAL HEADER ]", rh_style))
+        r_recip_rows = [
+            [Paragraph(f"<b>Target Facility / Clinic:</b> {ref_target_facility}", table_text), Paragraph(f"<b>Receiving Specialist:</b> {ref_target_dept}", table_text)],
             [Paragraph(f"<b>Urgency Level:</b> {ref_urgency}", table_text), Paragraph(f"<b>Date of Referral:</b> {dis_date}", table_text)]
         ]
-        t_ref_pdf = Table(ref_meta_rows, colWidths=[265, 265])
-        t_ref_pdf.setStyle(TableStyle([
+        t_recip = Table(r_recip_rows, colWidths=[265, 265])
+        t_recip.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8F9FA')),
             ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
             ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
             ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-            ('PADDING', (0,0), (-1,-1), 4),
+            ('TOPPADDING', (0,0), (-1,-1), 3),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+            ('LEFTPADDING', (0,0), (-1,-1), 5),
+            ('RIGHTPADDING', (0,0), (-1,-1), 5),
         ]))
-        rstory.append(t_ref_pdf)
+        rstory.append(t_recip)
         rstory.append(Paragraph(f"<b>Primary Reason for Referral & Clinical Question:</b><br/>{ref_reason}", body_style))
         rstory.append(Spacer(1, 4))
 
-        # Section 1: Demographics Table
-        rstory.append(Paragraph("[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]", h_style))
-        demo_rows = [
-            [Paragraph(f"<b>Patient Name:</b> {patient_name}", table_text), Paragraph(f"<b>RN / MRN:</b> {rn_mrn}", table_text)],
-            [Paragraph(f"<b>IC / Passport:</b> {ic_passport}", table_text), Paragraph(f"<b>Age / Sex:</b> {age_sex}", table_text)],
-            [Paragraph(f"<b>Admission Date:</b> {adm_date}", table_text), Paragraph(f"<b>Discharge Date:</b> {dis_date}", table_text)],
-            [Paragraph(f"<b>Referral Source:</b> {referral_place} {f'({referral_other})' if referral_other else ''}", table_text), Paragraph(f"<b>Ward / Bed:</b> {ward_bed}", table_text)],
-            [Paragraph(f"<b>Attending Dr:</b> {attending_dr}", table_text), Paragraph(f"<b>Subspecialty Team:</b> {subspec_team}", table_text)]
-        ]
-        t_demo = Table(demo_rows, colWidths=[265, 265])
-        t_demo.setStyle(TableStyle([
-            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8F9FA')),
-            ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
-            ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
-            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-            ('PADDING', (0,0), (-1,-1), 3),
-        ]))
+        rstory.append(Paragraph("[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]", rh_style))
         rstory.append(t_demo)
         rstory.append(Paragraph(f"<i>Contact No: {contact_num} | Caretaker: {caretaker}<br/>Address: {address}</i>", body_style))
         rstory.append(Spacer(1, 4))
 
-        # Section 2: Problem List
-        rstory.append(Paragraph("[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]", h_style))
-        prob_text = "<b>Primary / Acute Discharge Diagnoses:</b><br/>"
-        p_items = []
-        if p_ccf: p_items.append("• Decompensated Heart Failure")
-        if p_apo: p_items.append("• Acute Pulmonary Edema")
-        if p_copd: p_items.append("• Acute Exacerbation of COPD / Asthma")
-        if p_bronch: p_items.append(f"• Bronchiectasis ({bronch_type}): {bronch_detail}")
-        if p_ild: p_items.append(f"• Interstitial Lung Disease ({ild_type}): {ild_detail}")
-        if p_sepsis: p_items.append(f"• Severe Sepsis secondary to: {sepsis_source}")
-        if p_poisoning: p_items.append(f"• Poisoning: {poisoning_detail}")
-        if p_pneu: p_items.append(f"• Severe Pneumonia ({pneu_type}): {pneu_detail}")
-        if p_snake: p_items.append(f"• Snake Bite with Envenomation: {snake_detail}")
-        if p_acs: p_items.append(f"• ACS ({acs_type}) - TIMI: {acs_timi}")
-        if s_acs: p_items.append("• Secondary Acute Coronary Syndrome")
-        if p_pe: p_items.append(f"• Pulmonary Embolism ({pe_category}){f' [Resp Mod: {pe_resp_mod}]' if pe_resp_mod != 'None / Not Applicable' else ''}")
-        if p_stroke_pri: p_items.append(f"• Acute Stroke ({stroke_type}): {stroke_subtype}{f' (NIHSS: {nihss_score})' if nihss_score else ''}")
-        if p_withdrawal: p_items.append(f"• Drug Withdrawal ({withdrawal_type})")
-        if p_seizure: p_items.append(f"• Seizures ({seizure_type}){f': {seizure_detail}' if seizure_detail else ''}")
-        if other_primary: p_items.append(f"• Others: {other_primary}")
-        if not p_items: p_items.append("• Nil acute primary diagnoses selected.")
-        prob_text += "<br/>".join(p_items)
-
-        prob_text += "<br/><br/><b>Secondary Problems & Comorbidities:</b><br/>"
-        s_items = []
-        if s_aki: s_items.append(f"• AKI due to: {aki_cause if aki_cause else 'Diagnosed'}")
-        if s_ards: s_items.append(f"• ARDS ({ards_severity if ards_severity else 'Diagnosed'})")
-        if s_rv_dys: s_items.append("• Right Ventricular Dysfunction / Failure")
-        if s_arrhythmia: s_items.append(f"• Cardiac Arrhythmia: {arrhythmia_detail if arrhythmia_detail else 'Diagnosed'}")
-        if s_stroke: s_items.append(f"• Stroke (Secondary){f': {s_stroke_detail}' if s_stroke_detail else ''}")
-        if s_pe_sec: s_items.append(f"• Pulmonary Embolism (Secondary){f': {s_pe_detail}' if s_pe_detail else ''}")
-        if c_hf:
-            hf_str = f"• Heart Failure ({hf_stage})"
-            if hf_subtype: hf_str += f" [{hf_subtype}]"
-            if hf_detail: hf_str += f": {hf_detail}"
-            s_items.append(hf_str)
-        if c_ckd_early: s_items.append(f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}")
-        if c_esrf: s_items.append(f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}")
-        if c_cad: s_items.append(f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}")
-        if c_dm: s_items.append(f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}")
-        if c_htn: s_items.append("• Hypertension")
-        if other_comorb: s_items.append(f"• Other Comorbidities: {other_comorb}")
-        if not s_items: s_items.append("• Nil secondary comorbidities selected.")
-        prob_text += "<br/>".join(s_items)
-
-        if frailty_selected or nyha_mets != "Not Specified" or func_notes:
-            prob_text += "<br/><br/><b>Functional Status & Capacity:</b><br/>"
-            if frailty_selected: prob_text += f"• Mobility / Frailty: {', '.join(frailty_selected)}<br/>"
-            if nyha_mets != "Not Specified": prob_text += f"• NYHA / METS Capacity: {nyha_mets}<br/>"
-            if func_notes: prob_text += f"• Functional Notes: {func_notes}<br/>"
-
+        rstory.append(Paragraph("[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]", rh_style))
         rstory.append(Paragraph(prob_text, body_style))
         rstory.append(Spacer(1, 4))
 
-        # Section 3: Progress & Resuscitation
-        rstory.append(Paragraph("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]", h_style))
-        prog_text = (
-            f"<b>Presentation:</b> {presentation}<br/>"
-            f"<b>Acute Interventions:</b> O2: {int_o2} {f'({int_o2_remarks})' if int_o2_remarks else ''} | Fluid: {int_fluid} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | Inotropes: {int_inotropes} {f'({int_inotropes_acute_remarks})' if int_inotropes_acute_remarks else ''}<br/><b>Bedside Scans ({int_scan_loc} by {int_scan_by if int_scan_by else 'Team'}):</b><br/>• ED Scan: {ed_scan_findings if ed_scan_findings else 'N/A'}<br/>• Ward Scan: {ward_scan_findings if ward_scan_findings else 'N/A'} {f'[{scan_remarks}]' if scan_remarks else ''}<br/>"
-            f"<b>Ward Progress:</b> Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}{f' [Remarks: {inotropes_remarks}]' if inotropes_remarks else ''}."
-        )
+        rstory.append(Paragraph("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]", rh_style))
         rstory.append(Paragraph(prog_text, body_style))
         rstory.append(Spacer(1, 4))
-
-        resus_box_text = (
-            "<b><font color='#990000'>RESUSCITATION STATUS & CEILING OF CARE:</font></b><br/>"
-            f"• Advanced Directive / Wish: {Advance_directive}<br/>"
-            f"• Resuscitation Status: {resus_str}<br/>"
-            f"• Maximum Ceiling Interventions: {ceiling_str}<br/>"
-            f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}"
-        )
-        if standing_orders_summary:
-            prog_text += f"<br/><b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>"
-        t_resus = Table([[Paragraph(resus_box_text, body_style)]], colWidths=[530])
-        t_resus.setStyle(TableStyle([
-            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#FFF2CC')),
-            ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#D6B656')),
-            ('PADDING', (0,0), (-1,-1), 4),
-        ]))
         rstory.append(t_resus)
         rstory.append(Spacer(1, 4))
 
-        # Section 4: 5-Column Lab Table
-        rstory.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", h_style))
-        active_labs = []
-        for item in lab_params:
-            param, unit = _get_p_u(item)
-            p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
-            if v1 or v2 or v3 or v4 or v5:
-                active_labs.append((p_name, p_unit, v1, v2, v3, v4, v5))
+        if standing_orders_summary:
+            rstory.append(Paragraph(f"<b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>", body_style))
+            rstory.append(Spacer(1, 4))
 
-        if active_labs:
-            lab_table_data = [[
-                Paragraph("<b>Parameter</b>", table_hdr),
-                Paragraph(f"<b>Adm ({date_adm_str})</b>", table_hdr),
-                Paragraph(f"<b>Day 1 ({date_mid1_str})</b>", table_hdr),
-                Paragraph(f"<b>Day 2 ({date_mid2_str})</b>", table_hdr),
-                Paragraph(f"<b>Day 3 ({date_mid3_str})</b>", table_hdr),
-                Paragraph(f"<b>Discharge ({date_dis_str})</b>", table_hdr)
-            ]]
-            for p_name, p_unit, v1, v2, v3, v4, v5 in active_labs:
-                p_lbl = f"<b>{p_name}</b> ({p_unit})" if p_unit != "Custom" else f"<b>{p_name}</b>"
-                lab_table_data.append([
-                    Paragraph(p_lbl, table_text),
-                    Paragraph(v1, table_text),
-                    Paragraph(v2, table_text),
-                    Paragraph(v3, table_text),
-                    Paragraph(v4, table_text),
-                    Paragraph(v5, table_text)
-                ])
+        rstory.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", rh_style))
+        if has_abg:
+            rstory.append(Paragraph("<b>Serial Arterial Blood Gas (ABG) Flowsheet:</b>", body_style))
+            rstory.append(t_abg_pdf)
+            rstory.append(Spacer(1, 4))
 
-            t_labs = Table(lab_table_data, colWidths=[130, 80, 80, 80, 80, 80])
-            t_labs.setStyle(TableStyle([
-                ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
-                ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
-                ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
-                ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-                ('PADDING', (0,0), (-1,-1), 3),
-            ]))
-            rstory.append(t_labs)
-        else:
-            rstory.append(Paragraph("<i>Nil active lab trend values recorded.</i>", body_style))
-
+        rstory.append(Paragraph("<b>Main Laboratory Flowsheet:</b>", body_style))
+        rstory.append(t_labs)
         rstory.append(Spacer(1, 4))
 
-        # Section 5: Medications
-        rstory.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & RECONCILIATION ]", h_style))
-        if home_meds_summary:
-            story.append(Paragraph(f"<b>{home_meds_summary.replace(chr(10), '<br/>')}</b>", body_style))
-        med_lines = []
-        m_count = 1
-        if m_panto: med_lines.append(f"{m_count}. Pantoprazole: {val_panto}"); m_count += 1
-        if m_caco3: med_lines.append(f"{m_count}. Calcium Carbonate: {val_caco3}"); m_count += 1
-        if m_rocal: med_lines.append(f"{m_count}. Rocaltrol: {val_rocal}"); m_count += 1
-        if m_sglt2: med_lines.append(f"{m_count}. SGLT2i: {val_sglt2}"); m_count += 1
-        if m_spiro: med_lines.append(f"{m_count}. Spironolactone: {val_spiro}"); m_count += 1
-        if m_fruse: med_lines.append(f"{m_count}. Frusemide: {val_fruse}"); m_count += 1
-        if m_amlo: med_lines.append(f"{m_count}. Amlodipine: {val_amlo}"); m_count += 1
-        if m_glyprin: med_lines.append(f"{m_count}. Glyprin / Aspirin: {val_glyprin}"); m_count += 1
-        if m_atorva: med_lines.append(f"{m_count}. Atorvastatin: {val_atorva}"); m_count += 1
-        if m_biso: med_lines.append(f"{m_count}. Bisoprolol: {val_biso}"); m_count += 1
-        if m_perin: med_lines.append(f"{m_count}. Perindopril: {val_perin}"); m_count += 1
-        if m_arni: med_lines.append(f"{m_count}. ARNI: {val_arni}"); m_count += 1
-        if m_metformin: med_lines.append(f"{m_count}. Metformin: {val_metformin}"); m_count += 1
-        if m_gliclazide: med_lines.append(f"{m_count}. Gliclazide: {val_gliclazide}"); m_count += 1
-        if m_insulin: med_lines.append(f"{m_count}. Insulin: {val_insulin}"); m_count += 1
-        if m_prazosin: med_lines.append(f"{m_count}. Prazosin: {val_prazosin}"); m_count += 1
-        if m_zincofer: med_lines.append(f"{m_count}. Zincofer: {val_zincofer}"); m_count += 1
-        if m_vit: med_lines.append(f"{m_count}. Vitamins: {val_vit}"); m_count += 1
-        if m_morphine: med_lines.append(f"{m_count}. Syp Morphine: {val_morphine}"); m_count += 1
-        if m_pcm: med_lines.append(f"{m_count}. Paracetamol: {val_pcm}"); m_count += 1
-        if med_custom: med_lines.append(f"Additional Meds: {med_custom}")
-
-        meds_p_text = "<br/>".join(med_lines)
-        if chk_p_reg and pred_regimen_summary:
-            meds_p_text += f"<br/><br/><b>{pred_regimen_summary.replace(chr(10), '<br/>')}</b>"
-        if chk_d_reg and dexa_regimen_summary:
-            meds_p_text += f"<br/><br/><b>{dexa_regimen_summary.replace(chr(10), '<br/>')}</b>"
-
-        rstory.append(Paragraph(meds_p_text if meds_p_text else "Nil discharge meds selected.", body_style))
+        rstory.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]", rh_style))
+        rstory.append(Paragraph(m_pdf_text, body_style))
         rstory.append(Spacer(1, 4))
 
-        # Section 6: Follow-Up & Sign-off
-        rstory.append(Paragraph("[ 6. FOLLOW-UP PLAN & SIGN-OFF ]", h_style))
-        plan_text = (
-            f"• <b>AIM Clinic Plan:</b> {aim_clinic_plan}<br/>"
-            f"• <b>Other Clinic Follow-ups:</b> {other_clinic_plan}<br/>"
-            f"• <b>Red Flag Warnings:</b> {red_flags}<br/>"
-            f"• <b>Refer Back / Emergency Return Criteria:</b> {refer_back_criteria}<br/><br/>"
-            f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
-        )
+        rstory.append(Paragraph("[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]", rh_style))
         rstory.append(Paragraph(plan_text, body_style))
 
         doc.build(rstory)
@@ -2810,8 +2428,8 @@ with tab6:
     ref_docx_bytes = generate_referral_docx()
     ref_pdf_bytes = generate_referral_pdf()
 
-    col_ref_down1, col_ref_down2 = st.columns(2)
-    with col_ref_down1:
+    col_ref_d1, col_ref_d2 = st.columns(2)
+    with col_ref_d1:
         st.download_button(
             label="✉️ Download Formatted Referral Letter (.docx)",
             data=ref_docx_bytes,
@@ -2819,7 +2437,7 @@ with tab6:
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             use_container_width=True
         )
-    with col_ref_down2:
+    with col_ref_d2:
         if globals().get("HAS_REPORTLAB", False) and ref_pdf_bytes:
             st.download_button(
                 label="✉️ Download Formatted Referral Letter (.pdf)",
