@@ -1720,7 +1720,7 @@ with tab6:
         story.append(Spacer(1, 4))
 
         resus_box_text = (
-            "<b><font color="#990000">RESUSCITATION STATUS & CEILING OF CARE:</font></b><br/>"
+            "<b><font color='#990000'>RESUSCITATION STATUS & CEILING OF CARE:</font></b><br/>"
             f"• Advanced Directive / Wish: {Advance_directive}<br/>"
             f"• Resuscitation Status: {resus_str}<br/>"
             f"• Maximum Ceiling Interventions: {ceiling_str}<br/>"
