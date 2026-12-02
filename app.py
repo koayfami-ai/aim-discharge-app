@@ -1392,7 +1392,18 @@ with tab6:
     # Word Generator Function
     def generate_docx():
         doc = docx.Document()
-        
+
+        # Embed Hospital Logo if uploaded
+        if logo_file is not None:
+            try:
+                logo_file.seek(0)
+                p_logo = doc.add_paragraph()
+                p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                run_logo = p_logo.add_run()
+                run_logo.add_picture(io.BytesIO(logo_file.read()), width=Inches(1.5))
+            except Exception:
+                pass
+
         # Style page
         section = doc.sections[0]
         section.top_margin = Inches(0.8)
@@ -1629,6 +1640,24 @@ with tab6:
         )
 
         story = []
+
+        # Embed Hospital Logo if uploaded
+        if logo_file is not None:
+            try:
+                from PIL import Image as PILImage
+                from reportlab.platypus import Image as RLImage
+                logo_file.seek(0)
+                l_bytes = io.BytesIO(logo_file.read())
+                pil_img = PILImage.open(l_bytes)
+                w, h = pil_img.size
+                aspect = h / float(w)
+                l_bytes.seek(0)
+                rl_img = RLImage(l_bytes, width=120, height=120 * aspect)
+                rl_img.hAlign = 'CENTER'
+                story.append(rl_img)
+                story.append(Spacer(1, 4))
+            except Exception:
+                pass
         story.append(Paragraph("ACUTE INTERNAL MEDICINE — RAPID REVIEW CLINIC DISCHARGE SUMMARY", title_style))
         story.append(Spacer(1, 4))
 
@@ -1945,6 +1974,18 @@ with tab6:
 
     def generate_referral_docx():
         rdoc = docx.Document()
+        
+        # Embed Hospital Logo if uploaded
+        if logo_file is not None:
+            try:
+                logo_file.seek(0)
+                p_logo = rdoc.add_paragraph()
+                p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                run_logo = p_logo.add_run()
+                run_logo.add_picture(io.BytesIO(logo_file.read()), width=Inches(1.5))
+            except Exception:
+                pass
+
         rsec = rdoc.sections[0]
         rsec.top_margin = Inches(0.8)
         rsec.bottom_margin = Inches(0.8)
@@ -1952,161 +1993,469 @@ with tab6:
         rsec.right_margin = Inches(0.8)
 
         rtitle = rdoc.add_paragraph()
-        rrun = rtitle.add_run("CLINICAL CONSULTATION / REFERRAL LETTER")
+        rrun = rtitle.add_run("CLINICAL CONSULTATION & REFERRAL LETTER")
         rrun.bold = True
         rrun.font.size = Pt(14)
         rrun.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
         rtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-        rp1 = rdoc.add_paragraph()
-        rp1.add_run(f"To: {ref_target_dept} ({ref_target_facility})\n").bold = True
-        rp1.add_run(f"Urgency: {ref_urgency}    Date: {dis_date}\n\n")
+        def add_rsec_heading(title):
+            p = rdoc.add_paragraph()
+            p.paragraph_format.space_before = Pt(10)
+            p.paragraph_format.space_after = Pt(4)
+            run = p.add_run(title)
+            run.bold = True
+            run.font.size = Pt(11)
+            run.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
 
-        rp1.add_run("PATIENT DETAILS:\n").bold = True
-        rp1.add_run(f"Name: {patient_name}    RN / MRN: {rn_mrn}\n")
-        rp1.add_run(f"IC / Passport: {ic_passport}    Age / Sex: {age_sex}\n")
-        rp1.add_run(f"Contact: {contact_num}    Caretaker: {caretaker}\n\n")
+        # Section: Target & Reason
+        add_rsec_heading("[ REFERRAL RECIPIENT & CLINICAL OBJECTIVE ]")
+        t_ref = rdoc.add_table(rows=2, cols=2)
+        t_ref.style = 'Table Grid'
+        t_ref.alignment = WD_TABLE_ALIGNMENT.CENTER
+        t_ref.rows[0].cells[0].text = f"Target Facility / Clinic: {ref_target_facility}"
+        t_ref.rows[0].cells[1].text = f"Receiving Specialist: {ref_target_dept}"
+        t_ref.rows[1].cells[0].text = f"Urgency Level: {ref_urgency}"
+        t_ref.rows[1].cells[1].text = f"Date of Referral: {dis_date}"
 
-        rp1.add_run("REASON FOR REFERRAL & CLINICAL QUESTION:\n").bold = True
-        rp1.add_run(f"{ref_reason}\n\n")
+        p_reason = rdoc.add_paragraph()
+        p_reason.paragraph_format.space_before = Pt(4)
+        p_reason.add_run("Primary Reason for Referral & Clinical Question:\n").bold = True
+        p_reason.add_run(f"{ref_reason}\n")
 
-        rp1.add_run("ACTIVE CLINICAL SUMMARY & COMORBIDITIES:\n").bold = True
-        if p_ccf: rp1.add_run("• Decompensated Heart Failure\n")
-        if p_apo: rp1.add_run("• Acute Pulmonary Edema\n")
-        if p_copd: rp1.add_run("• Acute Exacerbation of COPD / Asthma\n")
-        if p_pneu: rp1.add_run(f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n")
-        if p_acs: rp1.add_run(f"• ACS ({acs_type})\n")
-        if p_pe: rp1.add_run(f"• PE ({pe_category})\n")
-        if p_stroke_pri: rp1.add_run(f"• Stroke ({stroke_type})\n")
+        # Section 1: Demographics
+        add_rsec_heading("[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]")
+        t1 = rdoc.add_table(rows=5, cols=2)
+        t1.style = 'Table Grid'
+        t1.alignment = WD_TABLE_ALIGNMENT.CENTER
+            
+        row_data = [
+            (f"Patient Name: {patient_name}", f"RN / MRN: {rn_mrn}"),
+            (f"IC / Passport: {ic_passport}", f"Age / Sex: {age_sex}"),
+            (f"Admission Date: {adm_date}", f"Discharge Date: {dis_date}"),
+            (f"Referral Source: {referral_place} ({referral_other})", f"Ward / Bed: {ward_bed}"),
+            (f"Attending Doctor: {attending_dr}", f"Subspecialty Team: {subspec_team}")
+        ]
+        for idx, (c1, c2) in enumerate(row_data):
+            t1.rows[idx].cells[0].text = c1
+            t1.rows[idx].cells[1].text = c2
+
+        p_meta = rdoc.add_paragraph()
+        p_meta.add_run(f"Contact No: {contact_num} | Caretaker: {caretaker}\nAddress: {address}").italic = True
+
+        # Section 2: Problem List & Comorbidities
+        add_rsec_heading("[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]")
+        p_prob = rdoc.add_paragraph()
+        p_prob.add_run("Primary / Acute Discharge Diagnoses:\n").bold = True
+        if p_ccf: p_prob.add_run("• Decompensated Heart Failure\n")
+        if p_apo: p_prob.add_run("• Acute Pulmonary Edema\n")
+        if p_copd: p_prob.add_run("• Acute Exacerbation of COPD / Asthma\n")
+        if p_bronch: p_prob.add_run(f"• Bronchiectasis ({bronch_type}): {bronch_detail}\n")
+        if p_ild: p_prob.add_run(f"• Interstitial Lung Disease ({ild_type}): {ild_detail}\n")
+        if p_sepsis: p_prob.add_run(f"• Severe Sepsis secondary to: {sepsis_source}\n")
+        if p_poisoning: p_prob.add_run(f"• Poisoning: {poisoning_detail}\n")
+        if p_pneu: p_prob.add_run(f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n")
+        if p_snake: p_prob.add_run(f"• Snake Bite with Envenomation: {snake_detail}\n")
+        if p_acs: p_prob.add_run(f"• ACS ({acs_type}) - TIMI: {acs_timi}\n")
+        if s_acs: p_prob.add_run("• Secondary Acute Coronary Syndrome\n")
+        if p_pe: p_prob.add_run(f"• Pulmonary Embolism ({pe_category}){f' [Resp Mod: {pe_resp_mod}]' if pe_resp_mod != 'None / Not Applicable' else ''}\n")
+        if p_stroke_pri:
+            p_prob.add_run(f"• Acute Stroke ({stroke_type}): {stroke_subtype}\n")
+            if nihss_score: p_prob.add_run(f"  - NIHSS Score: {nihss_score}\n")
+        if p_withdrawal: p_prob.add_run(f"• Drug Withdrawal ({withdrawal_type})\n")
+        if p_seizure: p_prob.add_run(f"• Seizures ({seizure_type}){f': {seizure_detail}' if seizure_detail else ''}\n")
+        if other_primary: p_prob.add_run(f"• Others: {other_primary}\n")
+
+        p_prob.add_run("\nSecondary Problems & Comorbidities:\n").bold = True
+        if s_aki: p_prob.add_run(f"• AKI due to: {aki_cause if aki_cause else 'Diagnosed'}\n")
+        if s_ards: p_prob.add_run(f"• ARDS ({ards_severity if ards_severity else 'Diagnosed'})\n")
+        if s_rv_dys: p_prob.add_run("• Right Ventricular Dysfunction / Failure\n")
+        if s_arrhythmia: p_prob.add_run(f"• Cardiac Arrhythmia: {arrhythmia_detail if arrhythmia_detail else 'Diagnosed'}\n")
+        if s_stroke: p_prob.add_run(f"• Stroke (Secondary){f': {s_stroke_detail}' if s_stroke_detail else ''}\n")
+        if s_pe_sec: p_prob.add_run(f"• Pulmonary Embolism (Secondary){f': {s_pe_detail}' if s_pe_detail else ''}\n")
         if c_hf:
             hf_str = f"• Heart Failure ({hf_stage})"
             if hf_subtype: hf_str += f" [{hf_subtype}]"
             if hf_detail: hf_str += f": {hf_detail}"
-            rp1.add_run(f"{hf_str}\n")
-        if c_ckd_early: rp1.add_run(f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}\n")
-        if c_esrf: rp1.add_run(f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}\n")
-        if c_cad: rp1.add_run(f"• CAD / ASCVD: {cad_detail}\n")
-        if c_dm: rp1.add_run(f"• Diabetes Mellitus: {dm_detail}\n")
-        if c_htn: rp1.add_run("• Hypertension\n")
+            p_prob.add_run(hf_str + "\n")
+        if c_ckd_early: p_prob.add_run(f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}\n")
+        if c_esrf: p_prob.add_run(f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}\n")
+        if c_cad: p_prob.add_run(f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}\n")
+        if c_dm: p_prob.add_run(f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}\n")
+        if c_htn: p_prob.add_run("• Hypertension\n")
+        if other_comorb: p_prob.add_run(f"• Other Comorbidities: {other_comorb}\n")
 
-        rp1.add_run("\nCURRENT DISCHARGE MEDICATIONS:\n").bold = True
-        if m_panto: rp1.add_run(f"• Pantoprazole: {val_panto}\n")
-        if m_caco3: rp1.add_run(f"• Calcium Carbonate: {val_caco3}\n")
-        if m_rocal: rp1.add_run(f"• Rocaltrol: {val_rocal}\n")
-        if m_sglt2: rp1.add_run(f"• SGLT2i: {val_sglt2}\n")
-        if m_spiro: rp1.add_run(f"• Spironolactone: {val_spiro}\n")
-        if m_fruse: rp1.add_run(f"• Frusemide: {val_fruse}\n")
-        if m_amlo: rp1.add_run(f"• Amlodipine: {val_amlo}\n")
-        if m_glyprin: rp1.add_run(f"• Glyprin / Aspirin: {val_glyprin}\n")
-        if m_atorva: rp1.add_run(f"• Atorvastatin: {val_atorva}\n")
-        if m_biso: rp1.add_run(f"• Bisoprolol: {val_biso}\n")
-        if m_perin: rp1.add_run(f"• Perindopril: {val_perin}\n")
-        if m_arni: rp1.add_run(f"• ARNI: {val_arni}\n")
-        if m_metformin: rp1.add_run(f"• Metformin: {val_metformin}\n")
-        if m_gliclazide: rp1.add_run(f"• Gliclazide: {val_gliclazide}\n")
-        if m_insulin: rp1.add_run(f"• Insulin: {val_insulin}\n")
-        if med_custom: rp1.add_run(f"• Additional Meds: {med_custom}\n")
+        p_prob.add_run("\nFunctional Status & Capacity:\n").bold = True
+        if frailty_selected: p_prob.add_run(f"• Mobility / Frailty: {', '.join(frailty_selected)}\n")
+        if nyha_mets != "Not Specified": p_prob.add_run(f"• NYHA / METS Functional Capacity: {nyha_mets}\n")
+        if func_notes: p_prob.add_run(f"• Functional / ADL Notes: {func_notes}\n")
 
-        rp1.add_run(f"\nThank you for your clinical review and co-management.\n\n")
-        rp1.add_run(f"Referring Doctor: {mo_name1} {f'(Team: {attending_dr})' if attending_dr else ''}\n")
-        rp1.add_run(f"Department: Acute Internal Medicine (AIM), Hospital Bukit Mertajam\n")
-        rp1.add_run(f"Signature: ______________________    Date: {dis_date}\n")
+        # Section 3: Progress & Resuscitation
+        add_rsec_heading("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]")
+        p_prog = rdoc.add_paragraph()
+        p_prog.add_run(f"Presentation: {presentation}\n")
+        p_prog.add_run(f"Interventions: O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}\n")
+        p_prog.add_run(f"Ward Progress: Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}{f' [Remarks: {inotropes_remarks}]' if inotropes_remarks else ''}.\n\n")
 
-        rbuf = io.BytesIO()
-        rdoc.save(rbuf)
-        return rbuf.getvalue()
+        # Resuscitation Box
+        t_resus = rdoc.add_table(rows=1, cols=1)
+        t_resus.alignment = WD_TABLE_ALIGNMENT.CENTER
+        cell = t_resus.cell(0, 0)
+        tcPr = cell._tc.get_or_add_tcPr()
+        shd = parse_xml(r'<w:shd {} w:fill="FFF2CC"/>'.format(nsdecls('w')))
+        tcPr.append(shd)
+
+        p_res = cell.paragraphs[0]
+        p_res.add_run("RESUSCITATION STATUS & CEILING OF CARE:\n").bold = True
+        p_res.runs[0].font.color.rgb = RGBColor(0x99, 0x00, 0x00)
+        p_res.add_run(f"• Advanced Directive / Wish: {Advance_directive}\n")
+        p_res.add_run(f"• Resuscitation Status: {resus_str}\n")
+        p_res.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
+        p_res.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
+
+        # Section 4: 5-Column Lab Table
+        add_rsec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
+        active_labs = []
+        for item in lab_params:
+            param, unit = _get_p_u(item)
+            p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
+            if v1 or v2 or v3 or v4 or v5:
+                active_labs.append((p_name, p_unit, v1, v2, v3, v4, v5))
+
+        if active_labs:
+            t_labs = rdoc.add_table(rows=len(active_labs) + 1, cols=6)
+            t_labs.style = 'Table Grid'
+            t_labs.alignment = WD_TABLE_ALIGNMENT.CENTER
+            
+            headers = ["Parameter", f"Adm ({date_adm_str})", f"Day 1 ({date_mid1_str})", f"Day 2 ({date_mid2_str})", f"Day 3 ({date_mid3_str})", f"Discharge ({date_dis_str})"]
+            for c_idx, h_text in enumerate(headers):
+                cell_h = t_labs.rows[0].cells[c_idx]
+                cell_h.text = h_text
+                shd_h = parse_xml(r'<w:shd {} w:fill="1B365D"/>'.format(nsdecls('w')))
+                cell_h._tc.get_or_add_tcPr().append(shd_h)
+                for p in cell_h.paragraphs:
+                    for r in p.runs:
+                        r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+                        r.font.bold = True
+
+            for r_idx, (p_name, p_unit, v1, v2, v3, v4, v5) in enumerate(active_labs, start=1):
+                p_lbl = f"{p_name} ({p_unit})" if p_unit != "Custom" else p_name
+                t_labs.rows[r_idx].cells[0].text = p_lbl
+                t_labs.rows[r_idx].cells[1].text = v1
+                t_labs.rows[r_idx].cells[2].text = v2
+                t_labs.rows[r_idx].cells[3].text = v3
+                t_labs.rows[r_idx].cells[4].text = v4
+                t_labs.rows[r_idx].cells[5].text = v5
+        else:
+            p_nolab = rdoc.add_paragraph()
+            p_nolab.add_run("Nil active lab trend values recorded.").italic = True
+
+        # Section 5: Medications
+        add_rsec_heading("[ 5. DISCHARGE MEDICATIONS & STEROID REGIMEN ]")
+        p_meds = rdoc.add_paragraph()
+        m_count = 1
+        if m_panto: p_meds.add_run(f"{m_count}. Pantoprazole: {val_panto}\n"); m_count += 1
+        if m_caco3: p_meds.add_run(f"{m_count}. Calcium Carbonate: {val_caco3}\n"); m_count += 1
+        if m_rocal: p_meds.add_run(f"{m_count}. Rocaltrol: {val_rocal}\n"); m_count += 1
+        if m_sglt2: p_meds.add_run(f"{m_count}. SGLT2i: {val_sglt2}\n"); m_count += 1
+        if m_spiro: p_meds.add_run(f"{m_count}. Spironolactone: {val_spiro}\n"); m_count += 1
+        if m_fruse: p_meds.add_run(f"{m_count}. Frusemide: {val_fruse}\n"); m_count += 1
+        if m_amlo: p_meds.add_run(f"{m_count}. Amlodipine: {val_amlo}\n"); m_count += 1
+        if m_glyprin: p_meds.add_run(f"{m_count}. Glyprin / Aspirin: {val_glyprin}\n"); m_count += 1
+        if m_atorva: p_meds.add_run(f"{m_count}. Atorvastatin: {val_atorva}\n"); m_count += 1
+        if m_biso: p_meds.add_run(f"{m_count}. Bisoprolol: {val_biso}\n"); m_count += 1
+        if m_perin: p_meds.add_run(f"{m_count}. Perindopril: {val_perin}\n"); m_count += 1
+        if m_arni: p_meds.add_run(f"{m_count}. ARNI: {val_arni}\n"); m_count += 1
+        if m_metformin: p_meds.add_run(f"{m_count}. Metformin: {val_metformin}\n"); m_count += 1
+        if m_gliclazide: p_meds.add_run(f"{m_count}. Gliclazide: {val_gliclazide}\n"); m_count += 1
+        if m_insulin: p_meds.add_run(f"{m_count}. Insulin: {val_insulin}\n"); m_count += 1
+        if m_prazosin: p_meds.add_run(f"{m_count}. Prazosin: {val_prazosin}\n"); m_count += 1
+        if m_zincofer: p_meds.add_run(f"{m_count}. Zincofer: {val_zincofer}\n"); m_count += 1
+        if m_vit: p_meds.add_run(f"{m_count}. Vitamins: {val_vit}\n"); m_count += 1
+        if m_morphine: p_meds.add_run(f"{m_count}. Syp Morphine: {val_morphine}\n"); m_count += 1
+        if m_pcm: p_meds.add_run(f"{m_count}. Paracetamol: {val_pcm}\n"); m_count += 1
+        if med_custom: p_meds.add_run(f"Additional Meds: {med_custom}\n")
+
+        if chk_p_reg and pred_regimen_summary:
+            p_meds.add_run(f"\n{pred_regimen_summary}\n").bold = True
+        if chk_d_reg and dexa_regimen_summary:
+            p_meds.add_run(f"\n{dexa_regimen_summary}\n").bold = True
+
+        add_rsec_heading("[ 6. FOLLOW-UP PLAN & SIGN-OFF ]")
+        p_plan = rdoc.add_paragraph()
+        p_plan.add_run(f"• AIM Clinic Plan: {aim_clinic_plan}\n")
+        p_plan.add_run(f"• Other Clinic Follow-ups: {other_clinic_plan}\n")
+        p_plan.add_run(f"• Red Flag Warnings: {red_flags}\n\n")
+        p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
+
+        rtarget = io.BytesIO()
+        rdoc.save(rtarget)
+        return rtarget.getvalue()
 
     def generate_referral_pdf():
         if not globals().get("HAS_REPORTLAB", False):
             return None
-        rbuf = io.BytesIO()
-        rdoc = SimpleDocTemplate(rbuf, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
+        buffer = io.BytesIO()
+        rstory = []
+        
+        # Embed Hospital Logo if uploaded
+        if logo_file is not None:
+            try:
+                from PIL import Image as PILImage
+                from reportlab.platypus import Image as RLImage
+                logo_file.seek(0)
+                l_bytes = io.BytesIO(logo_file.read())
+                pil_img = PILImage.open(l_bytes)
+                w, h = pil_img.size
+                aspect = h / float(w)
+                l_bytes.seek(0)
+                rl_img = RLImage(l_bytes, width=120, height=120 * aspect)
+                rl_img.hAlign = 'CENTER'
+                rstory.append(rl_img)
+                rstory.append(Spacer(1, 4))
+            except Exception:
+                pass
+
+        doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=30, rightMargin=30, topMargin=30, bottomMargin=30)
         styles = getSampleStyleSheet()
 
-        rtitle_style = ParagraphStyle(
-            'RefTitle', parent=styles['Heading1'], fontName='Helvetica-Bold', fontSize=13,
-            textColor=colors.HexColor('#1B365D'), alignment=1, spaceAfter=8
-        )
-        rh_style = ParagraphStyle(
-            'RefSecHead', parent=styles['Heading2'], fontName='Helvetica-Bold', fontSize=10,
-            textColor=colors.HexColor('#1B365D'), spaceBefore=8, spaceAfter=4
-        )
-        rbody_style = ParagraphStyle(
-            'RefBody', parent=styles['Normal'], fontName='Helvetica', fontSize=8.5, leading=11, spaceAfter=3
+        title_style = ParagraphStyle(
+            'DocTitle', parent=styles['Heading1'], fontName='Helvetica-Bold', fontSize=12,
+            textColor=colors.HexColor('#1B365D'), alignment=1, spaceAfter=6
         )
 
-        rstory = []
-        rstory.append(Paragraph("CLINICAL CONSULTATION / REFERRAL LETTER", rtitle_style))
-        rstory.append(Spacer(1, 6))
-
-        ref_meta = (
-            f"<b>To:</b> {ref_target_dept} ({ref_target_facility})<br/>"
-            f"<b>Urgency Level:</b> {ref_urgency} &nbsp;&nbsp;&nbsp;&nbsp; <b>Date:</b> {dis_date}<br/><br/>"
-            f"<b>[ PATIENT DEMOGRAPHICS ]</b><br/>"
-            f"<b>Name:</b> {patient_name} &nbsp;&nbsp;&nbsp;&nbsp; <b>RN / MRN:</b> {rn_mrn}<br/>"
-            f"<b>IC / Passport:</b> {ic_passport} &nbsp;&nbsp;&nbsp;&nbsp; <b>Age / Sex:</b> {age_sex}<br/>"
-            f"<b>Contact:</b> {contact_num} &nbsp;&nbsp;&nbsp;&nbsp; <b>Caretaker:</b> {caretaker}<br/>"
+        h_style = ParagraphStyle(
+            'SecHeading', parent=styles['Heading2'], fontName='Helvetica-Bold', fontSize=9.5,
+            textColor=colors.HexColor('#1B365D'), spaceBefore=6, spaceAfter=3
         )
-        rstory.append(Paragraph(ref_meta, rbody_style))
-        rstory.append(Spacer(1, 6))
 
-        rstory.append(Paragraph("[ REASON FOR REFERRAL & CLINICAL QUESTION ]", rh_style))
-        rstory.append(Paragraph(f"{ref_reason}", rbody_style))
-        rstory.append(Spacer(1, 6))
+        body_style = ParagraphStyle(
+            'BodyTextCustom', parent=styles['Normal'], fontName='Helvetica', fontSize=8,
+            leading=10.5, spaceAfter=2
+        )
 
-        rstory.append(Paragraph("[ ACTIVE CLINICAL SUMMARY & COMORBIDITIES ]", rh_style))
-        ref_summary_text = ""
-        if p_ccf: ref_summary_text += "• Decompensated Heart Failure<br/>"
-        if p_apo: ref_summary_text += "• Acute Pulmonary Edema<br/>"
-        if p_copd: ref_summary_text += "• Acute Exacerbation of COPD / Asthma<br/>"
-        if p_pneu: ref_summary_text += f"• Severe Pneumonia ({pneu_type}): {pneu_detail}<br/>"
-        if p_acs: ref_summary_text += f"• ACS ({acs_type})<br/>"
-        if p_pe: ref_summary_text += f"• PE ({pe_category})<br/>"
-        if p_stroke_pri: ref_summary_text += f"• Stroke ({stroke_type})<br/>"
+        table_text = ParagraphStyle(
+            'TableText', parent=styles['Normal'], fontName='Helvetica', fontSize=7.5,
+            leading=9.5
+        )
+
+        table_hdr = ParagraphStyle(
+            'TableHdr', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=7.5,
+            leading=9.5, textColor=colors.white
+        )
+
+        rstory.append(Paragraph("CLINICAL CONSULTATION & REFERRAL LETTER", title_style))
+        rstory.append(Spacer(1, 4))
+
+        # Section: Target & Reason
+        rstory.append(Paragraph("[ REFERRAL RECIPIENT & CLINICAL OBJECTIVE ]", h_style))
+        ref_meta_rows = [
+            [Paragraph(f"<b>Target Facility:</b> {ref_target_facility}", table_text), Paragraph(f"<b>Receiving Specialist:</b> {ref_target_dept}", table_text)],
+            [Paragraph(f"<b>Urgency Level:</b> {ref_urgency}", table_text), Paragraph(f"<b>Date of Referral:</b> {dis_date}", table_text)]
+        ]
+        t_ref_pdf = Table(ref_meta_rows, colWidths=[265, 265])
+        t_ref_pdf.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8F9FA')),
+            ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+            ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('PADDING', (0,0), (-1,-1), 4),
+        ]))
+        rstory.append(t_ref_pdf)
+        rstory.append(Paragraph(f"<b>Primary Reason for Referral & Clinical Question:</b><br/>{ref_reason}", body_style))
+        rstory.append(Spacer(1, 4))
+
+        # Section 1: Demographics Table
+        rstory.append(Paragraph("[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]", h_style))
+        demo_rows = [
+            [Paragraph(f"<b>Patient Name:</b> {patient_name}", table_text), Paragraph(f"<b>RN / MRN:</b> {rn_mrn}", table_text)],
+            [Paragraph(f"<b>IC / Passport:</b> {ic_passport}", table_text), Paragraph(f"<b>Age / Sex:</b> {age_sex}", table_text)],
+            [Paragraph(f"<b>Admission Date:</b> {adm_date}", table_text), Paragraph(f"<b>Discharge Date:</b> {dis_date}", table_text)],
+            [Paragraph(f"<b>Referral Source:</b> {referral_place} {f'({referral_other})' if referral_other else ''}", table_text), Paragraph(f"<b>Ward / Bed:</b> {ward_bed}", table_text)],
+            [Paragraph(f"<b>Attending Dr:</b> {attending_dr}", table_text), Paragraph(f"<b>Subspecialty Team:</b> {subspec_team}", table_text)]
+        ]
+        t_demo = Table(demo_rows, colWidths=[265, 265])
+        t_demo.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8F9FA')),
+            ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+            ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('PADDING', (0,0), (-1,-1), 3),
+        ]))
+        rstory.append(t_demo)
+        rstory.append(Paragraph(f"<i>Contact No: {contact_num} | Caretaker: {caretaker}<br/>Address: {address}</i>", body_style))
+        rstory.append(Spacer(1, 4))
+
+        # Section 2: Problem List
+        rstory.append(Paragraph("[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]", h_style))
+        prob_text = "<b>Primary / Acute Discharge Diagnoses:</b><br/>"
+        p_items = []
+        if p_ccf: p_items.append("• Decompensated Heart Failure")
+        if p_apo: p_items.append("• Acute Pulmonary Edema")
+        if p_copd: p_items.append("• Acute Exacerbation of COPD / Asthma")
+        if p_bronch: p_items.append(f"• Bronchiectasis ({bronch_type}): {bronch_detail}")
+        if p_ild: p_items.append(f"• Interstitial Lung Disease ({ild_type}): {ild_detail}")
+        if p_sepsis: p_items.append(f"• Severe Sepsis secondary to: {sepsis_source}")
+        if p_poisoning: p_items.append(f"• Poisoning: {poisoning_detail}")
+        if p_pneu: p_items.append(f"• Severe Pneumonia ({pneu_type}): {pneu_detail}")
+        if p_snake: p_items.append(f"• Snake Bite with Envenomation: {snake_detail}")
+        if p_acs: p_items.append(f"• ACS ({acs_type}) - TIMI: {acs_timi}")
+        if s_acs: p_items.append("• Secondary Acute Coronary Syndrome")
+        if p_pe: p_items.append(f"• Pulmonary Embolism ({pe_category}){f' [Resp Mod: {pe_resp_mod}]' if pe_resp_mod != 'None / Not Applicable' else ''}")
+        if p_stroke_pri: p_items.append(f"• Acute Stroke ({stroke_type}): {stroke_subtype}{f' (NIHSS: {nihss_score})' if nihss_score else ''}")
+        if p_withdrawal: p_items.append(f"• Drug Withdrawal ({withdrawal_type})")
+        if p_seizure: p_items.append(f"• Seizures ({seizure_type}){f': {seizure_detail}' if seizure_detail else ''}")
+        if other_primary: p_items.append(f"• Others: {other_primary}")
+        if not p_items: p_items.append("• Nil acute primary diagnoses selected.")
+        prob_text += "<br/>".join(p_items)
+
+        prob_text += "<br/><br/><b>Secondary Problems & Comorbidities:</b><br/>"
+        s_items = []
+        if s_aki: s_items.append(f"• AKI due to: {aki_cause if aki_cause else 'Diagnosed'}")
+        if s_ards: s_items.append(f"• ARDS ({ards_severity if ards_severity else 'Diagnosed'})")
+        if s_rv_dys: s_items.append("• Right Ventricular Dysfunction / Failure")
+        if s_arrhythmia: s_items.append(f"• Cardiac Arrhythmia: {arrhythmia_detail if arrhythmia_detail else 'Diagnosed'}")
+        if s_stroke: s_items.append(f"• Stroke (Secondary){f': {s_stroke_detail}' if s_stroke_detail else ''}")
+        if s_pe_sec: s_items.append(f"• Pulmonary Embolism (Secondary){f': {s_pe_detail}' if s_pe_detail else ''}")
         if c_hf:
             hf_str = f"• Heart Failure ({hf_stage})"
             if hf_subtype: hf_str += f" [{hf_subtype}]"
             if hf_detail: hf_str += f": {hf_detail}"
-            ref_summary_text += f"{hf_str}<br/>"
-        if c_ckd_early: ref_summary_text += f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}<br/>"
-        if c_esrf: ref_summary_text += f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}<br/>"
-        if c_cad: ref_summary_text += f"• CAD / ASCVD: {cad_detail}<br/>"
-        if c_dm: ref_summary_text += f"• Diabetes Mellitus: {dm_detail}<br/>"
-        if c_htn: ref_summary_text += "• Hypertension<br/>"
-        rstory.append(Paragraph(ref_summary_text if ref_summary_text else "Nil specific comorbidity selected.", rbody_style))
-        rstory.append(Spacer(1, 6))
+            s_items.append(hf_str)
+        if c_ckd_early: s_items.append(f"• CKD: {ckd_stage_sel}{f' ({ckd_baseline})' if ckd_baseline else ''}")
+        if c_esrf: s_items.append(f"• Advanced CKD / ESRF: {esrf_cat}{f' ({esrf_detail})' if esrf_detail else ''}")
+        if c_cad: s_items.append(f"• CAD / ASCVD: {cad_detail if cad_detail else 'Diagnosed'}")
+        if c_dm: s_items.append(f"• Diabetes Mellitus: {dm_detail if dm_detail else 'Diagnosed'}")
+        if c_htn: s_items.append("• Hypertension")
+        if other_comorb: s_items.append(f"• Other Comorbidities: {other_comorb}")
+        if not s_items: s_items.append("• Nil secondary comorbidities selected.")
+        prob_text += "<br/>".join(s_items)
 
-        rstory.append(Paragraph("[ CURRENT DISCHARGE MEDICATIONS ]", rh_style))
-        ref_meds_text = ""
-        if m_panto: ref_meds_text += f"• Pantoprazole: {val_panto}<br/>"
-        if m_caco3: ref_meds_text += f"• Calcium Carbonate: {val_caco3}<br/>"
-        if m_rocal: ref_meds_text += f"• Rocaltrol: {val_rocal}<br/>"
-        if m_sglt2: ref_meds_text += f"• SGLT2i: {val_sglt2}<br/>"
-        if m_spiro: ref_meds_text += f"• Spironolactone: {val_spiro}<br/>"
-        if m_fruse: ref_meds_text += f"• Frusemide: {val_fruse}<br/>"
-        if m_amlo: ref_meds_text += f"• Amlodipine: {val_amlo}<br/>"
-        if m_glyprin: ref_meds_text += f"• Glyprin / Aspirin: {val_glyprin}<br/>"
-        if m_atorva: ref_meds_text += f"• Atorvastatin: {val_atorva}<br/>"
-        if m_biso: ref_meds_text += f"• Bisoprolol: {val_biso}<br/>"
-        if m_perin: ref_meds_text += f"• Perindopril: {val_perin}<br/>"
-        if m_arni: ref_meds_text += f"• ARNI: {val_arni}<br/>"
-        if m_metformin: ref_meds_text += f"• Metformin: {val_metformin}<br/>"
-        if m_gliclazide: ref_meds_text += f"• Gliclazide: {val_gliclazide}<br/>"
-        if m_insulin: ref_meds_text += f"• Insulin: {val_insulin}<br/>"
-        if med_custom: ref_meds_text += f"• Additional Meds: {med_custom}<br/>"
-        rstory.append(Paragraph(ref_meds_text if ref_meds_text else "Nil discharge medications selected.", rbody_style))
-        rstory.append(Spacer(1, 10))
+        if frailty_selected or nyha_mets != "Not Specified" or func_notes:
+            prob_text += "<br/><br/><b>Functional Status & Capacity:</b><br/>"
+            if frailty_selected: prob_text += f"• Mobility / Frailty: {', '.join(frailty_selected)}<br/>"
+            if nyha_mets != "Not Specified": prob_text += f"• NYHA / METS Capacity: {nyha_mets}<br/>"
+            if func_notes: prob_text += f"• Functional Notes: {func_notes}<br/>"
 
-        ref_signoff = (
-            f"Thank you for your clinical review and co-management.<br/><br/>"
-            f"<b>Referring Doctor:</b> {mo_name1} {f'(Team: {attending_dr})' if attending_dr else ''}<br/>"
-            f"<b>Department:</b> Acute Internal Medicine (AIM), Hospital Bukit Mertajam<br/>"
-            f"<b>Signature:</b> ______________________ &nbsp;&nbsp;&nbsp;&nbsp; <b>Date:</b> {dis_date}"
+        rstory.append(Paragraph(prob_text, body_style))
+        rstory.append(Spacer(1, 4))
+
+        # Section 3: Progress & Resuscitation
+        rstory.append(Paragraph("[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]", h_style))
+        prog_text = (
+            f"<b>Presentation:</b> {presentation}<br/>"
+            f"<b>Acute Interventions:</b> O2: {int_o2} | Fluid: {int_fluid} | Inotropes: {int_inotropes}<br/>"
+            f"<b>Ward Progress:</b> Highest O2: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration}). Concentrator Needed: {o2_conc_dis} ({o2_conc_duration}). Inotropes: {inotropes_str}{f' [Remarks: {inotropes_remarks}]' if inotropes_remarks else ''}."
         )
-        rstory.append(Paragraph(ref_signoff, rbody_style))
+        rstory.append(Paragraph(prog_text, body_style))
+        rstory.append(Spacer(1, 4))
 
-        rdoc.build(rstory)
-        return rbuf.getvalue()
+        resus_box_text = (
+            "<b><font color='#990000'>RESUSCITATION STATUS & CEILING OF CARE:</font></b><br/>"
+            f"• Advanced Directive / Wish: {Advance_directive}<br/>"
+            f"• Resuscitation Status: {resus_str}<br/>"
+            f"• Maximum Ceiling Interventions: {ceiling_str}<br/>"
+            f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}"
+        )
+        t_resus = Table([[Paragraph(resus_box_text, body_style)]], colWidths=[530])
+        t_resus.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#FFF2CC')),
+            ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#D6B656')),
+            ('PADDING', (0,0), (-1,-1), 4),
+        ]))
+        rstory.append(t_resus)
+        rstory.append(Spacer(1, 4))
+
+        # Section 4: 5-Column Lab Table
+        rstory.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", h_style))
+        active_labs = []
+        for item in lab_params:
+            param, unit = _get_p_u(item)
+            p_name, p_unit, v1, v2, v3, v4, v5 = _unpack_lab_input(lab_inputs.get(param, ()))
+            if v1 or v2 or v3 or v4 or v5:
+                active_labs.append((p_name, p_unit, v1, v2, v3, v4, v5))
+
+        if active_labs:
+            lab_table_data = [[
+                Paragraph("<b>Parameter</b>", table_hdr),
+                Paragraph(f"<b>Adm ({date_adm_str})</b>", table_hdr),
+                Paragraph(f"<b>Day 1 ({date_mid1_str})</b>", table_hdr),
+                Paragraph(f"<b>Day 2 ({date_mid2_str})</b>", table_hdr),
+                Paragraph(f"<b>Day 3 ({date_mid3_str})</b>", table_hdr),
+                Paragraph(f"<b>Discharge ({date_dis_str})</b>", table_hdr)
+            ]]
+            for p_name, p_unit, v1, v2, v3, v4, v5 in active_labs:
+                p_lbl = f"<b>{p_name}</b> ({p_unit})" if p_unit != "Custom" else f"<b>{p_name}</b>"
+                lab_table_data.append([
+                    Paragraph(p_lbl, table_text),
+                    Paragraph(v1, table_text),
+                    Paragraph(v2, table_text),
+                    Paragraph(v3, table_text),
+                    Paragraph(v4, table_text),
+                    Paragraph(v5, table_text)
+                ])
+
+            t_labs = Table(lab_table_data, colWidths=[130, 80, 80, 80, 80, 80])
+            t_labs.setStyle(TableStyle([
+                ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
+                ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+                ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
+                ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+                ('PADDING', (0,0), (-1,-1), 3),
+            ]))
+            rstory.append(t_labs)
+        else:
+            rstory.append(Paragraph("<i>Nil active lab trend values recorded.</i>", body_style))
+
+        rstory.append(Spacer(1, 4))
+
+        # Section 5: Medications
+        rstory.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & STEROID REGIMEN ]", h_style))
+        med_lines = []
+        m_count = 1
+        if m_panto: med_lines.append(f"{m_count}. Pantoprazole: {val_panto}"); m_count += 1
+        if m_caco3: med_lines.append(f"{m_count}. Calcium Carbonate: {val_caco3}"); m_count += 1
+        if m_rocal: med_lines.append(f"{m_count}. Rocaltrol: {val_rocal}"); m_count += 1
+        if m_sglt2: med_lines.append(f"{m_count}. SGLT2i: {val_sglt2}"); m_count += 1
+        if m_spiro: med_lines.append(f"{m_count}. Spironolactone: {val_spiro}"); m_count += 1
+        if m_fruse: med_lines.append(f"{m_count}. Frusemide: {val_fruse}"); m_count += 1
+        if m_amlo: med_lines.append(f"{m_count}. Amlodipine: {val_amlo}"); m_count += 1
+        if m_glyprin: med_lines.append(f"{m_count}. Glyprin / Aspirin: {val_glyprin}"); m_count += 1
+        if m_atorva: med_lines.append(f"{m_count}. Atorvastatin: {val_atorva}"); m_count += 1
+        if m_biso: med_lines.append(f"{m_count}. Bisoprolol: {val_biso}"); m_count += 1
+        if m_perin: med_lines.append(f"{m_count}. Perindopril: {val_perin}"); m_count += 1
+        if m_arni: med_lines.append(f"{m_count}. ARNI: {val_arni}"); m_count += 1
+        if m_metformin: med_lines.append(f"{m_count}. Metformin: {val_metformin}"); m_count += 1
+        if m_gliclazide: med_lines.append(f"{m_count}. Gliclazide: {val_gliclazide}"); m_count += 1
+        if m_insulin: med_lines.append(f"{m_count}. Insulin: {val_insulin}"); m_count += 1
+        if m_prazosin: med_lines.append(f"{m_count}. Prazosin: {val_prazosin}"); m_count += 1
+        if m_zincofer: med_lines.append(f"{m_count}. Zincofer: {val_zincofer}"); m_count += 1
+        if m_vit: med_lines.append(f"{m_count}. Vitamins: {val_vit}"); m_count += 1
+        if m_morphine: med_lines.append(f"{m_count}. Syp Morphine: {val_morphine}"); m_count += 1
+        if m_pcm: med_lines.append(f"{m_count}. Paracetamol: {val_pcm}"); m_count += 1
+        if med_custom: med_lines.append(f"Additional Meds: {med_custom}")
+
+        meds_p_text = "<br/>".join(med_lines)
+        if chk_p_reg and pred_regimen_summary:
+            meds_p_text += f"<br/><br/><b>{pred_regimen_summary.replace(chr(10), '<br/>')}</b>"
+        if chk_d_reg and dexa_regimen_summary:
+            meds_p_text += f"<br/><br/><b>{dexa_regimen_summary.replace(chr(10), '<br/>')}</b>"
+
+        rstory.append(Paragraph(meds_p_text if meds_p_text else "Nil discharge meds selected.", body_style))
+        rstory.append(Spacer(1, 4))
+
+        # Section 6: Follow-Up & Sign-off
+        rstory.append(Paragraph("[ 6. FOLLOW-UP PLAN & SIGN-OFF ]", h_style))
+        plan_text = (
+            f"• <b>AIM Clinic Plan:</b> {aim_clinic_plan}<br/>"
+            f"• <b>Other Clinic Follow-ups:</b> {other_clinic_plan}<br/>"
+            f"• <b>Red Flag Warnings:</b> {red_flags}<br/><br/>"
+            f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
+        )
+        rstory.append(Paragraph(plan_text, body_style))
+
+        doc.build(rstory)
+        return buffer.getvalue()
 
     ref_docx_bytes = generate_referral_docx()
     ref_pdf_bytes = generate_referral_pdf()
