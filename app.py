@@ -28,27 +28,49 @@ def _encrypt_draft_data(data_dict, password):
         'ciphertext': base64.b64encode(encrypted_bytes).decode('utf-8')
     }
 
-def _decrypt_draft_data(payload, password):
-    if not isinstance(payload, dict) or not payload.get('encrypted'):
-        return payload
-    salt = base64.b64decode(payload['salt'])
-    ciphertext = base64.b64decode(payload['ciphertext'])
-    key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 10000, 32)
-    keystream = bytearray()
-    counter = 0
-    while len(keystream) < len(ciphertext):
-        h = hashlib.sha256(key + counter.to_bytes(4, 'big')).digest()
-        keystream.extend(h)
-        counter += 1
-    decrypted_bytes = bytes([b ^ k for b, k in zip(ciphertext, keystream)])
+def _try_single_decrypt(payload, password):
     try:
+        salt = base64.b64decode(payload['salt'])
+        ciphertext = base64.b64decode(payload['ciphertext'])
+        key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 10000, 32)
+        keystream = bytearray()
+        counter = 0
+        while len(keystream) < len(ciphertext):
+            h = hashlib.sha256(key + counter.to_bytes(4, 'big')).digest()
+            keystream.extend(h)
+            counter += 1
+        decrypted_bytes = bytes([b ^ k for b, k in zip(ciphertext, keystream)])
         data = json.loads(decrypted_bytes.decode('utf-8'))
         if isinstance(data, dict):
             data.pop('_checksum', None)
             return data
-        raise ValueError('Decrypted payload is not a valid dict')
-    except Exception as e:
-        raise ValueError(f'Decryption failed: {e}')
+    except Exception:
+        pass
+    return None
+
+def _decrypt_draft_data(payload, password):
+    if not isinstance(payload, dict) or not payload.get('encrypted'):
+        return payload
+    
+    candidates = [
+        password,
+        password.strip(),
+        password.lower(),
+        password.upper(),
+        password.strip().lower(),
+        password.strip().upper(),
+        password.strip().capitalize()
+    ]
+    seen = set()
+    for cand in candidates:
+        if not cand or cand in seen:
+            continue
+        seen.add(cand)
+        res = _try_single_decrypt(payload, cand)
+        if res is not None:
+            return res
+            
+    raise ValueError('Incorrect decryption password or corrupted file.')
 
 def _apply_draft_to_session_state(data_dict):
     if not isinstance(data_dict, dict):
@@ -216,6 +238,9 @@ if not st.session_state.get("authenticated", False):
 
 # --- Save / Load Session Draft Expander ---
 with st.expander("💾 Save / Load Session Draft (Backup Your Work)", expanded=False):
+    show_pwd = st.checkbox("👁️ Show Passwords (Unmask text to verify typos)", key="chk_show_passwords")
+    pwd_field_type = "default" if show_pwd else "password"
+
     col_s1, col_s2 = st.columns(2)
     with col_s1:
         st.markdown("**1. Save Draft (Export JSON file)**")
@@ -223,14 +248,14 @@ with st.expander("💾 Save / Load Session Draft (Backup Your Work)", expanded=F
         
         save_draft_pass = st.text_input(
             "Set Draft Encryption Password (Optional)",
-            type="password",
+            type=pwd_field_type,
             key="txt_save_draft_passcode",
             help="If entered, patient data inside the JSON draft will be encrypted with a SHA-256 PBKDF2 cipher."
         )
         
         draft_dict = {}
         for k, v in st.session_state.items():
-            if k in ["authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_save_draft_passcode", "txt_load_draft_passcode", "last_activity_time", "timeout_mins", "timed_out", "timeout_elapsed_mins", "sel_timeout_opt"]:
+            if k in ["authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_save_draft_passcode", "txt_load_draft_passcode", "last_activity_time", "timeout_mins", "timed_out", "timeout_elapsed_mins", "sel_timeout_opt", "chk_show_passwords"]:
                 continue
             if isinstance(v, (str, int, float, bool, list, dict)):
                 draft_dict[k] = v
@@ -243,7 +268,7 @@ with st.expander("💾 Save / Load Session Draft (Backup Your Work)", expanded=F
             st.caption("🔒 **Status**: Password-Protected Encrypted Draft Ready")
         else:
             draft_json_bytes = json.dumps(draft_dict, indent=2).encode('utf-8')
-            st.caption("📄 **Status**: Standard Draft Ready")
+            st.caption("📄 **Status**: Standard Draft Ready (Unencrypted)")
             
         rn_val = st.session_state.get('rn_mrn', 'Draft')
         st.download_button(
@@ -264,8 +289,8 @@ with st.expander("💾 Save / Load Session Draft (Backup Your Work)", expanded=F
                 uploaded_draft.seek(0)
                 raw_payload = json.load(uploaded_draft)
                 if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
-                    st.info("🔒 **This draft is password-protected.** Please enter the password used when saving.")
-                    load_draft_pass = st.text_input("Enter Draft Decryption Password", type="password", key="txt_load_draft_passcode")
+                    st.info("🔒 **This draft is password-protected.** Enter the password used when saving.")
+                    load_draft_pass = st.text_input("Enter Draft Decryption Password", type=pwd_field_type, key="txt_load_draft_passcode")
                     if st.button("🔓 Decrypt & Apply Draft to Form", use_container_width=True):
                         if not load_draft_pass.strip():
                             st.warning("⚠️ Please enter your decryption password.")
@@ -276,7 +301,7 @@ with st.expander("💾 Save / Load Session Draft (Backup Your Work)", expanded=F
                                 st.success("✅ Draft decrypted and loaded successfully! Form updated.")
                                 st.rerun()
                             except Exception as e:
-                                st.error("❌ Incorrect decryption password or corrupted file.")
+                                st.error("❌ Decryption failed: Password mismatch or file corrupted. Try enabling '👁️ Show Passwords' above to check for typos or capitalization.")
                 else:
                     if st.button("📂 Apply Loaded Draft to Form", use_container_width=True):
                         _apply_draft_to_session_state(raw_payload)
@@ -1805,15 +1830,53 @@ with tab5:
     st.subheader("📋 Live Medication Reconciliation Preview")
     st.caption("⚡ Live preview of how your home medications & discharge prescriptions will appear in your Discharge Summary & Referral Letter:")
     
-    live_med_preview = "Group A: Continued / Adjusted Pre-Admission (Home) Medications:\n"
+    live_med_preview = "1. Master Pre-Admission / Home Medication Reconciliation List:\n"
+    if home_meds_list:
+        for hline in home_meds_list:
+            live_med_preview += f"{hline}\n"
+    else:
+        live_med_preview += "• Nil pre-admission home medications recorded.\n"
+
+    live_med_preview += "\n2. Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
     if continued_home_meds:
         for name, stat, reason in continued_home_meds:
             r_str = f" (Reason: {reason})" if reason else ""
             live_med_preview += f"• {name} — [{stat}]{r_str}\n"
     else:
-        live_med_preview += "• Nil pre-admission home medications continued.\n"
+        live_med_preview += "• Nil pre-admission home medications continued or restarted.\n"
 
-    live_med_preview += "\nPre-Admission Medications Withheld / Discontinued:\n"
+    live_med_preview += "\n3. Group B: Newly Initiated Discharge Medications:\n"
+    med_idx_live = 1
+    if m_panto: live_med_preview += f"{med_idx_live}. Pantoprazole: {val_panto}\n"; med_idx_live += 1
+    if m_caco3: live_med_preview += f"{med_idx_live}. Calcium Carbonate: {val_caco3}\n"; med_idx_live += 1
+    if m_rocal: live_med_preview += f"{med_idx_live}. Rocaltrol: {val_rocal}\n"; med_idx_live += 1
+    if m_sglt2: live_med_preview += f"{med_idx_live}. SGLT2i: {val_sglt2}\n"; med_idx_live += 1
+    if m_spiro: live_med_preview += f"{med_idx_live}. Spironolactone: {val_spiro}\n"; med_idx_live += 1
+    if m_fruse: live_med_preview += f"{med_idx_live}. Frusemide: {val_fruse}\n"; med_idx_live += 1
+    if m_amlo: live_med_preview += f"{med_idx_live}. Amlodipine: {val_amlo}\n"; med_idx_live += 1
+    if m_glyprin: live_med_preview += f"{med_idx_live}. Glyprin / Aspirin: {val_glyprin}\n"; med_idx_live += 1
+    if m_atorva: live_med_preview += f"{med_idx_live}. Atorvastatin: {val_atorva}\n"; med_idx_live += 1
+    if m_biso: live_med_preview += f"{med_idx_live}. Bisoprolol: {val_biso}\n"; med_idx_live += 1
+    if m_perin: live_med_preview += f"{med_idx_live}. Perindopril: {val_perin}\n"; med_idx_live += 1
+    if m_arni: live_med_preview += f"{med_idx_live}. ARNI: {val_arni}\n"; med_idx_live += 1
+    if m_metformin: live_med_preview += f"{med_idx_live}. Metformin: {val_metformin}\n"; med_idx_live += 1
+    if m_gliclazide: live_med_preview += f"{med_idx_live}. Gliclazide: {val_gliclazide}\n"; med_idx_live += 1
+    if m_insulin: live_med_preview += f"{med_idx_live}. Insulin: {val_insulin}\n"; med_idx_live += 1
+    if m_prazosin: live_med_preview += f"{med_idx_live}. Prazosin: {val_prazosin}\n"; med_idx_live += 1
+    if m_zincofer: live_med_preview += f"{med_idx_live}. Zincofer: {val_zincofer}\n"; med_idx_live += 1
+    if m_vit: live_med_preview += f"{med_idx_live}. Vitamins: {val_vit}\n"; med_idx_live += 1
+    if m_morphine: live_med_preview += f"{med_idx_live}. Syp Morphine: {val_morphine}\n"; med_idx_live += 1
+    if m_pcm: live_med_preview += f"{med_idx_live}. Paracetamol: {val_pcm}\n"; med_idx_live += 1
+    if med_custom: live_med_preview += f"• Additional Discharge Meds: {med_custom}\n"
+    if med_idx_live == 1 and not med_custom:
+        live_med_preview += "• Nil newly initiated discharge medications.\n"
+
+    if chk_p_reg and pred_regimen_summary:
+        live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{pred_regimen_summary}\n"
+    if chk_d_reg and dexa_regimen_summary:
+        live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{dexa_regimen_summary}\n"
+
+    live_med_preview += "\n5. Pre-Admission Medications Withheld / Discontinued:\n"
     if withheld_home_meds:
         for name, stat, reason in withheld_home_meds:
             r_str = f" (Reason: {reason})" if reason else ""
@@ -3210,13 +3273,20 @@ with tab6:
 
         rstory.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]", rh_style))
         
-        rm_pdf_text = "<b>Group A: Continued / Adjusted Pre-Admission (Home) Medications:</b><br/>"
+        rm_pdf_text = "<b>Master Pre-Admission / Home Medication Reconciliation List:</b><br/>"
+        if home_meds_list:
+            for hline in home_meds_list:
+                rm_pdf_text += f"{hline}<br/>"
+        else:
+            rm_pdf_text += "• Nil pre-admission home medications recorded.<br/>"
+
+        rm_pdf_text += "<br/><b>Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:</b><br/>"
         if continued_home_meds:
             for name, stat, reason in continued_home_meds:
                 r_str = f" (Reason: {reason})" if reason else ""
                 rm_pdf_text += f"• {name} — [{stat}]{r_str}<br/>"
         else:
-            rm_pdf_text += "• Nil pre-admission home medications continued.<br/>"
+            rm_pdf_text += "• Nil pre-admission home medications continued or restarted.<br/>"
 
         rm_pdf_text += "<br/><b>Group B: Newly Initiated Discharge Medications:</b><br/>"
         med_lines = []
