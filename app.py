@@ -923,7 +923,7 @@ with tab3:
 
     with col_int2:
         st.markdown("**Bedside Scan (POCUS)**")
-        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Others"], key="sel_ed_pocus_by")
+        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team", "Primary Care / Klinik Kesihatan", "Anaesthetist team", "Others"], key="sel_ed_pocus_by")
         txt_ed_pocus_by_custom = st.text_input("Specify Performer Name/Team (Optional)", value="", key="txt_ed_pocus_by_custom")
         ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
         
