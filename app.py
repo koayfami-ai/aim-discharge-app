@@ -1088,16 +1088,16 @@ with tab3:
     col_so1, col_so2 = st.columns(2)
     with col_so1:
         txt_so_fluid_balance_aim = st.text_input("Fluid Balance Aim (e.g. Target Neutral / -500ml/24h)", value="Target Neutral (0 ml/24h)", key="txt_so_fluid_balance_aim")
-        chk_so_salt = st.checkbox("Low Salt / Cardiac Diet Protocol", value=True, key="chk_so_salt")
+        chk_so_salt = st.checkbox("Low Salt Diet", value=True, key="chk_so_salt")
         chk_so_dm_diet = st.checkbox("Diabetic (DM) Diet Protocol", key="chk_so_dm_diet")
         
-        chk_so_cbg = st.checkbox("DXT / Reflo Monitoring Protocol", value=True, key="chk_so_cbg")
+        chk_so_cbg = st.checkbox("DXT / Reflo Monitoring", value=True, key="chk_so_cbg")
         txt_so_dxt_target = ""
         if chk_so_cbg:
             txt_so_dxt_target = st.text_input("DXT / Reflo Monitoring Target (mmol/L)", value="4.0 - 10.0 mmol/L", key="txt_so_dxt_target")
 
     with col_so2:
-        chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
+        chk_so_vte = st.checkbox("DVT Prophylaxis", value=True, key="chk_so_vte")
         so_vte_detail = ""
         if chk_so_vte:
             so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
@@ -1106,7 +1106,7 @@ with tab3:
         chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", value=True, key="chk_so_io")
         chk_so_weight = st.checkbox("Daily Weight Monitoring Protocol", key="chk_so_weight")
         
-        chk_so_fluid_res = st.checkbox("Fluid Restriction Protocol", key="chk_so_fluid_res")
+        chk_so_fluid_res = st.checkbox("Fluid Restriction", key="chk_so_fluid_res")
         so_fluid_res_amount = ""
         if chk_so_fluid_res:
             so_fluid_res_amount = st.selectbox("Daily Fluid Limit", ["1.0 L/day", "1.2 L/day", "1.5 L/day", "2.0 L/day"], key="sel_so_fluid_res_amount")
@@ -1278,27 +1278,28 @@ with tab3:
             pantoin_start = pantoin_s_dt.strftime("%d/%m/%Y") if pantoin_s_dt else ""
             pantoin_comp = pantoin_c_dt.strftime("%d/%m/%Y") if pantoin_c_dt else ""
             inmed_list.append(f"• IV Pantoprazole {pantoin_dose} {pantoin_freq} [Started: {pantoin_start if pantoin_start else 'N/A'} | Completed: {pantoin_comp if pantoin_comp else 'N/A'}]")
-
-        # 13. IV GTN
-        chk_gtnin = st.checkbox("IV GTN Infusion", key="chk_in_gtn")
-        if chk_gtnin:
-            c_s, c_c = st.columns(2)
-            gtnin_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_s")
-            gtnin_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_c")
-            gtnin_start = gtnin_s_dt.strftime("%d/%m/%Y") if gtnin_s_dt else ""
-            gtnin_comp = gtnin_c_dt.strftime("%d/%m/%Y") if gtnin_c_dt else ""
-            inmed_list.append(f"• IV GTN Infusion [Started: {gtnin_start if gtnin_start else 'N/A'} | Completed: {gtnin_comp if gtnin_comp else 'N/A'}]")
-
-        # 14. Nebuliser Salbutamol
-        chk_salb = st.checkbox("Nebuliser Salbutamol / Combivent", key="chk_in_salb")
+            
+        # 13. Nebuliser Salbutamol
+        chk_salb = st.checkbox("Nebuliser Salbutamol", key="chk_in_salb")
         if chk_salb:
-            c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
+            c_f = st.selectbox("Freq", ["4 hrly", "2 hrly", "PRN", "STAT"], key="sel_in_salb_f")
             c_s, c_c = st.columns(2)
             salb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_salb_s")
             salb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_salb_c")
             salb_start = salb_s_dt.strftime("%d/%m/%Y") if salb_s_dt else ""
             salb_comp = salb_c_dt.strftime("%d/%m/%Y") if salb_c_dt else ""
             inmed_list.append(f"• Nebuliser Salbutamol {c_f} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
+       
+        # 14. Nebuliser Combivent
+        chk_comb = st.checkbox("Nebuliser Combivent", key="chk_in_comb")
+        if chk_comb:
+            c_f = st.selectbox("Freq", ["4 hrly", "2 hrly", "PRN", "STAT"], key="sel_in_comb_f")
+            c_s, c_c = st.columns(2)
+            comb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_comb_s")
+            comb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_comb_c")
+            comb_start = comb_s_dt.strftime("%d/%m/%Y") if comb_s_dt else ""
+            comb_comp = comb_c_dt.strftime("%d/%m/%Y") if comb_c_dt else ""
+            inmed_list.append(f"• Nebuliser Combivent {c_f} [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
 
         # 15. Neb Pulmicort
         chk_comb = st.checkbox("Nebuliser Pulmicort (Budesonide)", key="chk_in_pulm")
