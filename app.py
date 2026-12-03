@@ -77,12 +77,291 @@ def _decrypt_draft_data(payload, password):
             
     raise ValueError('Incorrect decryption password or corrupted file.')
 
+EXCLUDED_SYSTEM_KEYS = {
+    "authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_new_pass_val",
+    "sel_timeout_opt", "timeout_mins", "timed_out", "timeout_elapsed_mins", "last_activity_time",
+    "chk_show_passwords", "txt_gen_backup_code", "txt_paste_backup_code",
+    "txt_save_draft_passcode", "txt_load_draft_passcode", "txt_enc_load_passcode",
+    "upl_draft_file", "upl_std_draft_file", "upl_enc_draft_file", "upl_logo",
+    "_checksum"
+}
+
+def _is_system_or_widget_key(k):
+    if k in EXCLUDED_SYSTEM_KEYS:
+        return True
+    if k.startswith("mob_editor") or k.startswith("upl_") or k.startswith("btn_") or k.startswith("chk_show_"):
+        return True
+    if "passcode" in k or "timeout" in k or "backup_code" in k:
+        return True
+    return False
+
+def _is_continued_home_med(stat):
+    s = str(stat).lower()
+    if 'off' in s or 'discontinued' in s or 'kiv' in s or 'ward only' in s:
+        return False
+    if 'restart' in s or 'continue' in s or 'cont (' in s or 'on (' in s or 'upon discharge' in s or 'reduce' in s or 'increase' in s:
+        return True
+    if 'withheld' in s or 'wh' in s:
+        return False
+    return True
+
+def _get_reconciled_meds_data(ss):
+    home_meds_list = []
+    continued_home_meds = []
+    withheld_home_meds = []
+
+    # 1. Perindopril
+    if ss.get('chk_hm_perin'):
+        dose = ss.get('sel_hm_perin_dose', '4 mg OD')
+        stat = ss.get('sel_hm_perin_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_perin_reason', '')
+        m_name = f'Perindopril {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 2. Entresto
+    if ss.get('chk_hm_entresto'):
+        dose = ss.get('sel_hm_entresto_dose', '50 mg BD')
+        stat = ss.get('sel_hm_entresto_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_entresto_reason', '')
+        m_name = f'Entresto (Sacubitril/Valsartan) {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 3. Empagliflozin
+    if ss.get('chk_hm_empa'):
+        dose = ss.get('sel_hm_empa_dose', '10 mg OD')
+        stat = ss.get('sel_hm_empa_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_empa_reason', '')
+        m_name = f'Empagliflozin {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 4. Dapagliflozin
+    if ss.get('chk_hm_dapa'):
+        dose = ss.get('sel_hm_dapa_dose', '10 mg OD')
+        stat = ss.get('sel_hm_dapa_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_dapa_reason', '')
+        m_name = f'Dapagliflozin (Dapa) {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 5. Atorvastatin
+    if ss.get('chk_hm_atorva'):
+        dose = ss.get('sel_hm_atorva_dose', '40 mg OD')
+        stat = ss.get('sel_hm_atorva_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_atorva_reason', '')
+        m_name = f'Atorvastatin {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 6. Metformin
+    if ss.get('chk_hm_metformin'):
+        dose = ss.get('sel_hm_metformin_dose', '500 mg BD')
+        stat = ss.get('sel_hm_metformin_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_metformin_reason', '')
+        m_name = f'Metformin {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 7. SC Insulin
+    if ss.get('chk_hm_ins'):
+        reg = ss.get('sel_hm_ins_regimen', 'Actrapid (TDS)')
+        dose = ss.get('txt_hm_ins_dose', '')
+        stat = ss.get('sel_hm_ins_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_ins_reason', '')
+        m_name = f'SC Insulin {reg}' + (f' ({dose})' if dose else '')
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 8. Gliclazide MR
+    if ss.get('chk_hm_glic_mr'):
+        dose = ss.get('sel_hm_glic_mr_dose', '60 mg OD')
+        stat = ss.get('sel_hm_glic_mr_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_glic_mr_reason', '')
+        m_name = f'Gliclazide MR {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 9. Gliclazide Standard
+    if ss.get('chk_hm_glic_std'):
+        dose = ss.get('sel_hm_glic_std_dose', '80 mg')
+        freq = ss.get('sel_hm_glic_std_freq', 'BD')
+        stat = ss.get('sel_hm_glic_std_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_glic_std_reason', '')
+        m_name = f'Gliclazide {dose} {freq}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 10. Glyprin
+    if ss.get('chk_hm_glyprin'):
+        stat = ss.get('sel_hm_glyprin_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_glyprin_reason', '')
+        m_name = 'Glyprin (Aspirin) 100mg OD'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 11. Spironolactone
+    if ss.get('chk_hm_spiro'):
+        dose = ss.get('sel_hm_spiro_dose', '25 mg')
+        freq = ss.get('sel_hm_spiro_freq', 'OD')
+        stat = ss.get('sel_hm_spiro_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_spiro_reason', '')
+        m_name = f'Spironolactone {dose} {freq}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 12. Frusemide
+    if ss.get('chk_hm_fruse'):
+        dose = ss.get('sel_hm_fruse_dose', '40 mg')
+        freq = ss.get('sel_hm_fruse_freq', 'OD')
+        stat = ss.get('sel_hm_fruse_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_fruse_reason', '')
+        m_name = f'Frusemide {dose} {freq}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 13. Amlodipine
+    if ss.get('chk_hm_amlo'):
+        dose = ss.get('sel_hm_amlo_dose', '10 mg OD')
+        stat = ss.get('sel_hm_amlo_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_amlo_reason', '')
+        m_name = f'Amlodipine {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 14. Felodipine
+    if ss.get('chk_hm_felodipine'):
+        dose = ss.get('sel_hm_felod_dose', '5 mg')
+        freq = ss.get('sel_hm_felod_freq', 'OD')
+        stat = ss.get('sel_hm_felod_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_felod_reason', '')
+        m_name = f'Felodipine {dose} {freq}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 15. Bisoprolol
+    if ss.get('chk_hm_biso'):
+        dose = ss.get('sel_hm_biso_dose', '2.5 mg OD')
+        stat = ss.get('sel_hm_biso_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_biso_reason', '')
+        m_name = f'Bisoprolol {dose}'
+        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        home_meds_list.append(e_str)
+        if _is_continued_home_med(stat):
+            continued_home_meds.append((m_name, stat, reason))
+        else:
+            withheld_home_meds.append((m_name, stat, reason))
+
+    # 16. Custom Home Meds
+    if ss.get('chk_hm_custom') and ss.get('txt_hm_custom_name'):
+        m_name = str(ss.get('txt_hm_custom_name', '')).strip()
+        stat = ss.get('sel_hm_custom_stat', 'Continue in ward and discharge')
+        reason = ss.get('txt_hm_custom_reason', '')
+        if m_name:
+            e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+            home_meds_list.append(e_str)
+            if _is_continued_home_med(stat):
+                continued_home_meds.append((m_name, stat, reason))
+            else:
+                withheld_home_meds.append((m_name, stat, reason))
+
+    # Steroids
+    pred_summary = ''
+    if ss.get('chk_p_reg'):
+        p_ind = ss.get('txt_p_ind', 'COPD / Asthma / ILD Flare')
+        p_steps = []
+        if ss.get('sel_p_f1', 'OD') != 'OFF':
+            p_steps.append(f"  - Step 1: Prednisolone {ss.get('sel_p_d1', '30 mg')} {ss.get('sel_p_f1', 'OD')} for {ss.get('sel_p_dur1', '5 days')}")
+        if ss.get('sel_p_f2', 'OD') != 'OFF':
+            p_steps.append(f"  - Step 2: Then {ss.get('sel_p_d2', '20 mg')} {ss.get('sel_p_f2', 'OD')} for {ss.get('sel_p_dur2', '5 days')}")
+        if ss.get('sel_p_f3', 'OD') != 'OFF':
+            p_steps.append(f"  - Step 3: Then {ss.get('sel_p_d3', '10 mg')} {ss.get('sel_p_f3', 'OD')} for {ss.get('sel_p_dur3', '5 days')}")
+        if ss.get('sel_p_f4', 'OFF') != 'OFF':
+            p_steps.append(f"  - Step 4: Then {ss.get('sel_p_d4', '5 mg')} {ss.get('sel_p_f4', 'OD')} for {ss.get('sel_p_dur4', '5 days')}")
+        if p_steps:
+            pred_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(p_steps)
+
+    dexa_summary = ''
+    if ss.get('chk_d_reg'):
+        d_ind = ss.get('txt_d_ind', 'Brain Edema / Flare')
+        d_steps = []
+        if ss.get('sel_d_f1', 'OD') != 'OFF':
+            d_steps.append(f"  - Step 1: Dexamethasone {ss.get('sel_d_d1', '6 mg')} {ss.get('sel_d_f1', 'OD')} for {ss.get('sel_d_dur1', '5 days')}")
+        if ss.get('sel_d_f2', 'OFF') != 'OFF':
+            d_steps.append(f"  - Step 2: Then {ss.get('sel_d_d2', '4 mg')} {ss.get('sel_d_f2', 'OD')} for {ss.get('sel_d_dur2', '5 days')}")
+        if d_steps:
+            dexa_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(d_steps)
+
+    return {
+        'home_meds_list': home_meds_list,
+        'continued_home_meds': continued_home_meds,
+        'withheld_home_meds': withheld_home_meds,
+        'pred_regimen_summary': pred_summary,
+        'dexa_regimen_summary': dexa_summary
+    }
+
 def _apply_draft_to_session_state(data_dict):
     if not isinstance(data_dict, dict):
         return
-    skip_keys = ["_checksum", "authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_save_draft_passcode", "txt_load_draft_passcode", "upl_draft_file"]
     for k, v in data_dict.items():
-        if k in skip_keys:
+        if _is_system_or_widget_key(k):
             continue
         # Auto-convert YYYY-MM-DD date strings back to datetime.date objects for date_input widgets
         if isinstance(v, str) and re.match(r'^\d{4}-\d{2}-\d{2}$', v):
@@ -253,9 +532,8 @@ with st.expander("💾 Save / Load Session Draft (Backup & Restore Work)", expan
     
     # Build current session state draft dictionary
     draft_dict = {}
-    skip_keys = ["authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_save_draft_passcode", "txt_load_draft_passcode", "last_activity_time", "timeout_mins", "timed_out", "timeout_elapsed_mins", "sel_timeout_opt", "chk_show_passwords", "txt_paste_backup_code", "upl_draft_file", "upl_std_draft_file", "upl_enc_draft_file", "txt_enc_load_passcode"]
     for k, v in st.session_state.items():
-        if k in skip_keys or k.startswith("mob_editor"):
+        if _is_system_or_widget_key(k):
             continue
         if isinstance(v, (str, int, float, bool, list, dict)):
             draft_dict[k] = v
@@ -1914,16 +2192,23 @@ with tab5:
     st.subheader("📋 Live Medication Reconciliation Preview")
     st.caption("⚡ Live preview of how your home medications & discharge prescriptions will appear in your Discharge Summary & Referral Letter:")
     
+    rec_data = _get_reconciled_meds_data(st.session_state)
+    live_home_meds_list = rec_data['home_meds_list']
+    live_continued_home_meds = rec_data['continued_home_meds']
+    live_withheld_home_meds = rec_data['withheld_home_meds']
+    live_pred_regimen_summary = rec_data['pred_regimen_summary']
+    live_dexa_regimen_summary = rec_data['dexa_regimen_summary']
+
     live_med_preview = "1. Master Pre-Admission / Home Medication Reconciliation List:\n"
-    if home_meds_list:
-        for hline in home_meds_list:
+    if live_home_meds_list:
+        for hline in live_home_meds_list:
             live_med_preview += f"{hline}\n"
     else:
         live_med_preview += "• Nil pre-admission home medications recorded.\n"
 
     live_med_preview += "\n2. Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
-    if continued_home_meds:
-        for name, stat, reason in continued_home_meds:
+    if live_continued_home_meds:
+        for name, stat, reason in live_continued_home_meds:
             r_str = f" (Reason: {reason})" if reason else ""
             live_med_preview += f"• {name} — [{stat}]{r_str}\n"
     else:
@@ -1955,14 +2240,14 @@ with tab5:
     if med_idx_live == 1 and not med_custom:
         live_med_preview += "• Nil newly initiated discharge medications.\n"
 
-    if chk_p_reg and pred_regimen_summary:
-        live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{pred_regimen_summary}\n"
-    if chk_d_reg and dexa_regimen_summary:
-        live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{dexa_regimen_summary}\n"
+    if live_pred_regimen_summary:
+        live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{live_pred_regimen_summary}\n"
+    if live_dexa_regimen_summary:
+        live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{live_dexa_regimen_summary}\n"
 
     live_med_preview += "\n5. Pre-Admission Medications Withheld / Discontinued:\n"
-    if withheld_home_meds:
-        for name, stat, reason in withheld_home_meds:
+    if live_withheld_home_meds:
+        for name, stat, reason in live_withheld_home_meds:
             r_str = f" (Reason: {reason})" if reason else ""
             live_med_preview += f"• {name} — [{stat}]{r_str}\n"
     else:
