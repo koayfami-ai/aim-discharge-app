@@ -1,4 +1,5 @@
 import re
+import zlib
 import streamlit as st
 import io
 import json
@@ -52,14 +53,18 @@ def _decrypt_draft_data(payload, password):
     if not isinstance(payload, dict) or not payload.get('encrypted'):
         return payload
     
+    p_clean = password.replace('\u2019', "'").replace('\u2018', "'").replace('\u201d', '"').replace('\u201c', '"').replace('\xa0', ' ')
+    strip_chars = "'\"\u2019\u2018\u201d\u201c` "
+    p_no_quotes = p_clean.strip(strip_chars)
+    
     candidates = [
-        password,
-        password.strip(),
-        password.lower(),
-        password.upper(),
-        password.strip().lower(),
-        password.strip().upper(),
-        password.strip().capitalize()
+        password, p_clean, p_no_quotes,
+        password.strip(), p_clean.strip(), p_no_quotes.strip(),
+        password.lower(), p_clean.lower(), p_no_quotes.lower(),
+        password.upper(), p_clean.upper(), p_no_quotes.upper(),
+        password.strip().lower(), p_clean.strip().lower(), p_no_quotes.strip().lower(),
+        password.strip().upper(), p_clean.strip().upper(), p_no_quotes.strip().upper(),
+        password.strip().capitalize(), p_clean.strip().capitalize(), p_no_quotes.strip().capitalize()
     ]
     seen = set()
     for cand in candidates:
@@ -237,78 +242,152 @@ if not st.session_state.get("authenticated", False):
     st.stop()
 
 # --- Save / Load Session Draft Expander ---
-with st.expander("💾 Save / Load Session Draft (Backup Your Work)", expanded=False):
-    show_pwd = st.checkbox("👁️ Show Passwords (Unmask text to verify typos)", key="chk_show_passwords")
-    pwd_field_type = "default" if show_pwd else "password"
+with st.expander("💾 Save / Load Session Draft (Backup & Restore Work)", expanded=False):
+    st.caption("⚡ **Choose from 3 fail-safe backup & restore methods below:**")
+    
+    tab_d1, tab_d2, tab_d3 = st.tabs([
+        "📋 1-Click Text Backup Code (Easiest & Fail-Safe)",
+        "📄 Standard Draft File (.json — No Password)",
+        "🔒 Encrypted Draft File (.json — Password Protected)"
+    ])
+    
+    # Build current session state draft dictionary
+    draft_dict = {}
+    skip_keys = ["authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_save_draft_passcode", "txt_load_draft_passcode", "last_activity_time", "timeout_mins", "timed_out", "timeout_elapsed_mins", "sel_timeout_opt", "chk_show_passwords", "txt_paste_backup_code", "upl_draft_file", "upl_std_draft_file", "upl_enc_draft_file", "txt_enc_load_passcode"]
+    for k, v in st.session_state.items():
+        if k in skip_keys or k.startswith("mob_editor"):
+            continue
+        if isinstance(v, (str, int, float, bool, list, dict)):
+            draft_dict[k] = v
+        elif hasattr(v, 'strftime'):
+            draft_dict[k] = v.strftime('%Y-%m-%d')
 
-    col_s1, col_s2 = st.columns(2)
-    with col_s1:
-        st.markdown("**1. Save Draft (Export JSON file)**")
-        st.caption("Download an instant backup file to resume work anytime.")
-        
-        save_draft_pass = st.text_input(
-            "Set Draft Encryption Password (Optional)",
-            type=pwd_field_type,
-            key="txt_save_draft_passcode",
-            help="If entered, patient data inside the JSON draft will be encrypted with a SHA-256 PBKDF2 cipher."
-        )
-        
-        draft_dict = {}
-        for k, v in st.session_state.items():
-            if k in ["authenticated", "ward_passcode", "txt_ward_pass_entry", "txt_save_draft_passcode", "txt_load_draft_passcode", "last_activity_time", "timeout_mins", "timed_out", "timeout_elapsed_mins", "sel_timeout_opt", "chk_show_passwords"]:
-                continue
-            if isinstance(v, (str, int, float, bool, list, dict)):
-                draft_dict[k] = v
-            elif hasattr(v, 'strftime'):
-                draft_dict[k] = v.strftime('%Y-%m-%d')
-                
-        if save_draft_pass.strip():
-            encrypted_payload = _encrypt_draft_data(draft_dict, save_draft_pass.strip())
-            draft_json_bytes = json.dumps(encrypted_payload, indent=2).encode('utf-8')
-            st.caption("🔒 **Status**: Password-Protected Encrypted Draft Ready")
-        else:
-            draft_json_bytes = json.dumps(draft_dict, indent=2).encode('utf-8')
-            st.caption("📄 **Status**: Standard Draft Ready (Unencrypted)")
-            
-        rn_val = st.session_state.get('rn_mrn', 'Draft')
-        st.download_button(
-            label="💾 Download Current Draft (.json)",
-            data=draft_json_bytes,
-            file_name=f"AIM_Draft_{rn_val if rn_val else 'Patient'}.json",
-            mime="application/json",
-            use_container_width=True
-        )
-        
-    with col_s2:
-        st.markdown("**2. Restore Saved Draft (.json)**")
-        st.caption("Upload your previously saved JSON draft file.")
-        uploaded_draft = st.file_uploader("Select .json draft file", type=["json"], key="upl_draft_file")
-        
-        if uploaded_draft is not None:
+    rn_val = st.session_state.get('rn_mrn', 'Draft')
+    
+    # TAB 1: 1-CLICK TEXT BACKUP CODE
+    with tab_d1:
+        c_code1, c_code2 = st.columns(2)
+        with c_code1:
+            st.markdown("**A. Save Form as Text Backup Code**")
+            st.caption("Copy this text code snippet to Notepad, WhatsApp, Word, or EHR Notes. Requires NO file upload or password!")
             try:
-                uploaded_draft.seek(0)
-                raw_payload = json.load(uploaded_draft)
-                if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
-                    st.info("🔒 **This draft is password-protected.** Enter the password used when saving.")
-                    load_draft_pass = st.text_input("Enter Draft Decryption Password", type=pwd_field_type, key="txt_load_draft_passcode")
-                    if st.button("🔓 Decrypt & Apply Draft to Form", use_container_width=True):
-                        if not load_draft_pass.strip():
-                            st.warning("⚠️ Please enter your decryption password.")
-                        else:
-                            try:
-                                decrypted_data = _decrypt_draft_data(raw_payload, load_draft_pass.strip())
-                                _apply_draft_to_session_state(decrypted_data)
-                                st.success("✅ Draft decrypted and loaded successfully! Form updated.")
-                                st.rerun()
-                            except Exception as e:
-                                st.error("❌ Decryption failed: Password mismatch or file corrupted. Try enabling '👁️ Show Passwords' above to check for typos or capitalization.")
-                else:
-                    if st.button("📂 Apply Loaded Draft to Form", use_container_width=True):
-                        _apply_draft_to_session_state(raw_payload)
-                        st.success("✅ Draft loaded successfully! Form updated.")
-                        st.rerun()
+                json_str_draft = json.dumps(draft_dict)
+                compressed_bytes = zlib.compress(json_str_draft.encode('utf-8'))
+                backup_code_str = base64.b64encode(compressed_bytes).decode('utf-8')
             except Exception as e:
-                st.error(f"❌ Failed to parse draft file: {e}")
+                backup_code_str = ""
+            st.text_area("Your Current Form Backup Code (Click & Select All to Copy):", value=backup_code_str, height=120, key="txt_gen_backup_code")
+            
+        with c_code2:
+            st.markdown("**B. Restore Form from Text Backup Code**")
+            st.caption("Paste your previously saved Backup Code below to instantly restore all fields.")
+            pasted_code = st.text_area("Paste Backup Code Here:", value="", height=120, key="txt_paste_backup_code", placeholder="e.g. eJyrVipILMlMzSuJz0vMTVWyUlByzMhNTFFwysx...")
+            if st.button("⚡ Restore Form From Backup Code", use_container_width=True):
+                if not pasted_code.strip():
+                    st.warning("⚠️ Please paste a valid backup code string above.")
+                else:
+                    try:
+                        clean_code = pasted_code.strip()
+                        raw_bytes = base64.b64decode(clean_code.encode('utf-8'))
+                        decompressed_json = zlib.decompress(raw_bytes).decode('utf-8')
+                        restored_data = json.loads(decompressed_json)
+                        if isinstance(restored_data, dict):
+                            _apply_draft_to_session_state(restored_data)
+                            st.success("🎉 Form restored successfully from Backup Code! All fields updated.")
+                            st.rerun()
+                        else:
+                            st.error("❌ Invalid backup code format.")
+                    except Exception as ex:
+                        st.error(f"❌ Failed to restore backup code: {ex}. Make sure the entire code string was copied.")
+
+    # TAB 2: STANDARD DRAFT FILE (UNENCRYPTED)
+    with tab_d2:
+        c_std1, c_std2 = st.columns(2)
+        with c_std1:
+            st.markdown("**Download Standard Draft File (.json)**")
+            st.caption("Standard `.json` file that downloads in 1 click and restores in 1 click without any password requirement.")
+            std_draft_bytes = json.dumps(draft_dict, indent=2).encode('utf-8')
+            st.download_button(
+                label="💾 Download Standard Draft (.json)",
+                data=std_draft_bytes,
+                file_name=f"AIM_Draft_{rn_val if rn_val else 'Patient'}_Standard.json",
+                mime="application/json",
+                use_container_width=True
+            )
+            
+        with c_std2:
+            st.markdown("**Restore Standard Draft File (.json)**")
+            st.caption("Upload a standard `.json` draft file to restore your patient form.")
+            std_uploaded_file = st.file_uploader("Select standard .json draft file", type=["json"], key="upl_std_draft_file")
+            if std_uploaded_file is not None:
+                if st.button("📂 Apply Standard Draft to Form", use_container_width=True):
+                    try:
+                        std_uploaded_file.seek(0)
+                        raw_payload = json.load(std_uploaded_file)
+                        if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
+                            st.warning("⚠️ This file is password-encrypted. Please use Tab 3 ('Encrypted Draft File') to enter password.")
+                        elif isinstance(raw_payload, dict):
+                            _apply_draft_to_session_state(raw_payload)
+                            st.success("✅ Standard draft loaded successfully! Form updated.")
+                            st.rerun()
+                        else:
+                            st.error("❌ Invalid draft JSON format.")
+                    except Exception as ex:
+                        st.error(f"❌ Failed to load file: {ex}")
+
+    # TAB 3: PASSWORD-PROTECTED ENCRYPTED DRAFT
+    with tab_d3:
+        show_pwd = st.checkbox("👁️ Show Passwords (Unmask text to check for typos)", key="chk_show_passwords")
+        pwd_field_type = "default" if show_pwd else "password"
+        
+        c_enc1, c_enc2 = st.columns(2)
+        with c_enc1:
+            st.markdown("**Save Encrypted Draft File (.json)**")
+            st.caption("Protects patient data inside the JSON file with SHA-256 encryption.")
+            save_draft_pass = st.text_input("Set Draft Encryption Password", type=pwd_field_type, key="txt_save_draft_passcode")
+            if save_draft_pass.strip():
+                enc_payload = _encrypt_draft_data(draft_dict, save_draft_pass.strip())
+                enc_json_bytes = json.dumps(enc_payload, indent=2).encode('utf-8')
+            else:
+                enc_json_bytes = json.dumps(draft_dict, indent=2).encode('utf-8')
+            
+            st.download_button(
+                label="🔒 Download Encrypted Draft (.json)",
+                data=enc_json_bytes,
+                file_name=f"AIM_Draft_{rn_val if rn_val else 'Patient'}_Encrypted.json",
+                mime="application/json",
+                use_container_width=True
+            )
+            
+        with c_enc2:
+            st.markdown("**Restore Encrypted Draft File (.json)**")
+            st.caption("Upload your encrypted `.json` file and enter your password.")
+            enc_uploaded_file = st.file_uploader("Select encrypted .json file", type=["json"], key="upl_enc_draft_file")
+            if enc_uploaded_file is not None:
+                try:
+                    enc_uploaded_file.seek(0)
+                    raw_payload = json.load(enc_uploaded_file)
+                    if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
+                        load_draft_pass = st.text_input("Enter Draft Decryption Password", type=pwd_field_type, key="txt_enc_load_passcode")
+                        if st.button("🔓 Decrypt & Apply Encrypted Draft", use_container_width=True):
+                            if not load_draft_pass.strip():
+                                st.warning("⚠️ Please type your password.")
+                            else:
+                                try:
+                                    dec_data = _decrypt_draft_data(raw_payload, load_draft_pass.strip())
+                                    _apply_draft_to_session_state(dec_data)
+                                    st.success("🎉 Draft decrypted & restored successfully!")
+                                    st.rerun()
+                                except Exception as ex:
+                                    st.error("❌ Decryption failed: Password mismatch or corrupted file. Check '👁️ Show Passwords' above to verify typos.")
+                    else:
+                        st.info("📄 This file is unencrypted.")
+                        if st.button("📂 Apply Draft to Form", use_container_width=True):
+                            _apply_draft_to_session_state(raw_payload)
+                            st.success("✅ Draft loaded successfully!")
+                            st.rerun()
+                except Exception as ex:
+                    st.error(f"❌ Failed to parse encrypted file: {ex}")
 
 col_title, col_reset = st.columns([3.5, 1])
 with col_title:
