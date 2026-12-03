@@ -309,7 +309,136 @@ def _get_reconciled_meds_data(ss):
         else:
             withheld_home_meds.append((m_name, stat, reason))
 
-    # 16. Custom Home Meds
+            # 16. Metoprolol
+        chk_hm_metop = st.checkbox("Metoprolol", key="chk_hm_metop")
+        if chk_hm_metop:
+            c_d, c_f, c_s = st.columns([1, 1, 1])
+            hm_metop_dose = c_d.selectbox("Dose", ["50 mg", "25 mg", "75 mg", "100 mg"], key="sel_hm_metop_dose")
+            hm_metop_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_hm_metop_freq")
+            hm_metop_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_metop_stat")
+            hm_metop_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_metop_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Metoprolol {hm_metop_dose} {hm_metop_freq}"
+            entry_str = f"• {med_name} — [{hm_metop_stat}]" + (f" (Reason: {hm_metop_reason})" if hm_metop_reason else "")
+            home_meds_list.append(entry_str)
+            if _is_continued_home_med(hm_metop_stat):
+                continued_home_meds.append((med_name, hm_metop_stat, hm_metop_reason))
+            else:
+                withheld_home_meds.append((med_name, hm_metop_stat, hm_metop_reason))
+
+        # 17. Carvedilol
+        chk_hm_carved = st.checkbox("Carvedilol", key="chk_hm_carved")
+        if chk_hm_carved:
+            c_d, c_f, c_s = st.columns([1, 1, 1])
+            hm_carved_dose = c_d.selectbox("Dose", ["6.25 mg", "3.125 mg", "12.5 mg", "25 mg"], key="sel_hm_carved_dose")
+            hm_carved_freq = c_f.selectbox("Freq", ["BD", "OD"], key="sel_hm_carved_freq")
+            hm_carved_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_carved_stat")
+            hm_carved_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_carved_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Carvedilol {hm_carved_dose} {hm_carved_freq}"
+            entry_str = f"• {med_name} — [{hm_carved_stat}]" + (f" (Reason: {hm_carved_reason})" if hm_carved_reason else "")
+            home_meds_list.append(entry_str)
+            if _is_continued_home_med(hm_carved_stat):
+                continued_home_meds.append((med_name, hm_carved_stat, hm_carved_reason))
+            else:
+                withheld_home_meds.append((med_name, hm_carved_stat, hm_carved_reason))
+
+        # 18. Prazosin
+        chk_hm_prazo = st.checkbox("Prazosin", key="chk_hm_prazo")
+        if chk_hm_prazo:
+            c_d, c_f, c_s = st.columns([1, 1, 1])
+            hm_prazo_dose = c_d.selectbox("Dose", ["1 mg", "0.5 mg", "1.5 mg", "2 mg", "2.5 mg", "3 mg", "3.5 mg", "4 mg", "4.5 mg", "5 mg"], key="sel_hm_prazo_dose")
+            hm_prazo_freq = c_f.selectbox("Freq", ["BD", "TDS", "QID", "OD"], key="sel_hm_prazo_freq")
+            hm_prazo_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_prazo_stat")
+            hm_prazo_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_prazo_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Prazosin {hm_prazo_dose} {hm_prazo_freq}"
+            entry_str = f"• {med_name} — [{hm_prazo_stat}]" + (f" (Reason: {hm_prazo_reason})" if hm_prazo_reason else "")
+            home_meds_list.append(entry_str)
+            if _is_continued_home_med(hm_prazo_stat):
+                continued_home_meds.append((med_name, hm_prazo_stat, hm_prazo_reason))
+            else:
+                withheld_home_meds.append((med_name, hm_prazo_stat, hm_prazo_reason))
+
+        # 19. Oral Augmentin
+        chk_hm_o_aug = st.checkbox("Oral Augmentin", key="chk_hm_o_aug")
+        if chk_hm_o_aug:
+            c_d, c_f, c_s = st.columns([1, 1, 1])
+            hm_o_aug_dose = c_d.selectbox("Dose", ["625 mg", "375 mg", "1 g"], key="sel_hm_o_aug_dose")
+            hm_o_aug_freq = c_f.selectbox("Freq", ["TDS", "OD", "BD"], key="sel_hm_o_aug_freq")
+            hm_o_aug_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_aug_stat")
+            hm_o_aug_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_aug_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Oral Augmentin {hm_o_aug_dose} {hm_o_aug_freq}"
+            entry_str = f"• {med_name} — [{hm_o_aug_stat}]" + (f" (Reason: {hm_o_aug_reason})" if hm_o_aug_reason else "")
+            home_meds_list.append(entry_str)
+            if _is_continued_home_med(hm_o_aug_stat):
+                continued_home_meds.append((med_name, hm_o_aug_stat, hm_o_aug_reason))
+            else:
+                withheld_home_meds.append((med_name, hm_o_aug_stat, hm_o_aug_reason))
+
+        # 20. Oral Unasyn
+        chk_hm_o_unasyn = st.checkbox("Oral Unasyn (Sultamicillin)", key="chk_hm_o_unasyn")
+        if chk_hm_o_unasyn:
+            c_d, c_f, c_s = st.columns([1, 1, 1])
+            hm_o_unasyn_dose = c_d.selectbox("Dose", ["375 mg", "750 mg"], key="sel_hm_o_unasyn_dose")
+            hm_o_unasyn_freq = c_f.selectbox("Freq", ["BD", "TDS"], key="sel_hm_o_unasyn_freq")
+            hm_o_unasyn_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_unasyn_stat")
+            hm_o_unasyn_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_unasyn_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Oral Unasyn {hm_o_unasyn_dose} {hm_o_unasyn_freq}"
+            entry_str = f"• {med_name} — [{hm_o_unasyn_stat}]" + (f" (Reason: {hm_o_unasyn_reason})" if hm_o_unasyn_reason else "")
+            home_meds_list.append(entry_str)
+            if _is_continued_home_med(hm_o_unasyn_stat):
+                continued_home_meds.append((med_name, hm_o_unasyn_stat, hm_o_unasyn_reason))
+            else:
+                withheld_home_meds.append((med_name, hm_o_unasyn_stat, hm_o_unasyn_reason))
+
+        # 21. Oral Clindamycin
+        chk_hm_o_clinda = st.checkbox("Oral Clindamycin", key="chk_hm_o_clinda")
+        if chk_hm_o_clinda:
+            c_d, c_f, c_s = st.columns([1, 1, 1])
+            hm_o_clinda_dose = c_d.selectbox("Dose", ["300 mg", "150 mg", "450 mg", "600 mg"], key="sel_hm_o_clinda_dose")
+            hm_o_clinda_freq = c_f.selectbox("Freq", ["TDS", "QID", "BD"], key="sel_hm_o_clinda_freq")
+            hm_o_clinda_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_clinda_stat")
+            hm_o_clinda_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_clinda_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Oral Clindamycin {hm_o_clinda_dose} {hm_o_clinda_freq}"
+            entry_str = f"• {med_name} — [{hm_o_clinda_stat}]" + (f" (Reason: {hm_o_clinda_reason})" if hm_o_clinda_reason else "")
+            home_meds_list.append(entry_str)
+            if _is_continued_home_med(hm_o_clinda_stat):
+                continued_home_meds.append((med_name, hm_o_clinda_stat, hm_o_clinda_reason))
+            else:
+                withheld_home_meds.append((med_name, hm_o_clinda_stat, hm_o_clinda_reason))
+
+        # 22. Oral Cloxacillin
+        chk_hm_o_cloxa = st.checkbox("Oral Cloxacillin", key="chk_hm_o_cloxa")
+        if chk_hm_o_cloxa:
+            c_d, c_f, c_s = st.columns([1, 1, 1])
+            hm_o_cloxa_dose = c_d.selectbox("Dose", ["500 mg", "1 g"], key="sel_hm_o_cloxa_dose")
+            hm_o_cloxa_freq = c_f.selectbox("Freq", ["QID", "TDS", "BD", "OD"], key="sel_hm_o_cloxa_freq")
+            hm_o_cloxa_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_cloxa_stat")
+            hm_o_cloxa_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_cloxa_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Oral Cloxacillin {hm_o_cloxa_dose} {hm_o_cloxa_freq}"
+            entry_str = f"• {med_name} — [{hm_o_cloxa_stat}]" + (f" (Reason: {hm_o_cloxa_reason})" if hm_o_cloxa_reason else "")
+            home_meds_list.append(entry_str)
+            if _is_continued_home_med(hm_o_cloxa_stat):
+                continued_home_meds.append((med_name, hm_o_cloxa_stat, hm_o_cloxa_reason))
+            else:
+                withheld_home_meds.append((med_name, hm_o_cloxa_stat, hm_o_cloxa_reason))
+
+        # 23. Oral Ciprofloxacin
+        chk_hm_o_cipro = st.checkbox("Oral Ciprofloxacin", key="chk_hm_o_cipro")
+        if chk_hm_o_cipro:
+            c_d, c_f, c_s = st.columns([1, 1, 1])
+            hm_o_cipro_dose = c_d.selectbox("Dose", ["500 mg", "250 mg", "750 mg"], key="sel_hm_o_cipro_dose")
+            hm_o_cipro_freq = c_f.selectbox("Freq", ["BD", "OD"], key="sel_hm_o_cipro_freq")
+            hm_o_cipro_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_cipro_stat")
+            hm_o_cipro_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_cipro_reason", placeholder="e.g. Reason for change / withholding")
+            med_name = f"Oral Ciprofloxacin {hm_o_cipro_dose} {hm_o_cipro_freq}"
+            entry_str = f"• {med_name} — [{hm_o_cipro_stat}]" + (f" (Reason: {hm_o_cipro_reason})" if hm_o_cipro_reason else "")
+            home_meds_list.append(entry_str)
+            if _is_continued_home_med(hm_o_cipro_stat):
+                continued_home_meds.append((med_name, hm_o_cipro_stat, hm_o_cipro_reason))
+            else:
+                withheld_home_meds.append((med_name, hm_o_cipro_stat, hm_o_cipro_reason))
+
+        # 24. Custom Home Meds
+# 16. Custom Home Meds
     if ss.get('chk_hm_custom') and ss.get('txt_hm_custom_name'):
         m_name = str(ss.get('txt_hm_custom_name', '')).strip()
         stat = ss.get('sel_hm_custom_stat', 'Continue in ward and discharge')
@@ -923,7 +1052,7 @@ with tab3:
 
     with col_int2:
         st.markdown("**Bedside Scan (POCUS)**")
-        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team", "Primary Care / Klinik Kesihatan", "Anaesthetist team", "Others"], key="sel_ed_pocus_by")
+        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Others"], key="sel_ed_pocus_by")
         txt_ed_pocus_by_custom = st.text_input("Specify Performer Name/Team (Optional)", value="", key="txt_ed_pocus_by_custom")
         ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
         
@@ -959,21 +1088,21 @@ with tab3:
     col_so1, col_so2 = st.columns(2)
     with col_so1:
         txt_so_fluid_balance_aim = st.text_input("Fluid Balance Aim (e.g. Target Neutral / -500ml/24h)", value="Target Neutral (0 ml/24h)", key="txt_so_fluid_balance_aim")
-        chk_so_salt = st.checkbox("Low Salt Diet", value=True, key="chk_so_salt")
+        chk_so_salt = st.checkbox("Low Salt / Cardiac Diet Protocol", value=True, key="chk_so_salt")
         chk_so_dm_diet = st.checkbox("Diabetic (DM) Diet Protocol", key="chk_so_dm_diet")
         
-        chk_so_cbg = st.checkbox("DXT / Reflo Monitoring", value=True, key="chk_so_cbg")
+        chk_so_cbg = st.checkbox("DXT / Reflo Monitoring Protocol", value=True, key="chk_so_cbg")
         txt_so_dxt_target = ""
         if chk_so_cbg:
             txt_so_dxt_target = st.text_input("DXT / Reflo Monitoring Target (mmol/L)", value="4.0 - 10.0 mmol/L", key="txt_so_dxt_target")
 
     with col_so2:
-        chk_so_vte = st.checkbox("DVT Prophylaxis", value=True, key="chk_so_vte")
+        chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
         so_vte_detail = ""
         if chk_so_vte:
-            so_vte_detail = st.selectbox("DVT Regimen", ["SC LMWH", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
+            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
             
-        chk_so_cardiac_mon = st.checkbox("Continuous Cardiac Monitoring", key="chk_so_cardiac_mon")
+        chk_so_cardiac_mon = st.checkbox("Continuous Cardiac Telemetry / Monitoring", key="chk_so_cardiac_mon")
         chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", value=True, key="chk_so_io")
         chk_so_weight = st.checkbox("Daily Weight Monitoring Protocol", key="chk_so_weight")
         
@@ -984,12 +1113,12 @@ with tab3:
 
     so_notes = st.text_input("Additional Standing Orders / Nursing Care Remarks", value="", key="txt_so_notes", placeholder="e.g. Target SBP 110-130 mmHg, SpO2 92-96%, call HO if urine <30ml/hr")
 
-    st.subheader("Inpatient Medications & Treatment")
-    st.caption("⚡ Select inpatient medications administered. Configure Dose, Frequency, Date Start, and Date Complete to dynamically compile into a summary box to expedite discharges!")
+    st.subheader("Inpatient Medications & Treatment Administered")
+    st.caption("⚡ Select inpatient medications administered. Configure Dose, Frequency, Date Start, and Date Complete to dynamically compile into summary outputs!")
 
     inmed_list = []
     
-    # Grid layout for Inpatient Meds
+    st.markdown("#### 💉 Inpatient IV & Injectable Medications")
     ci_1, ci_2 = st.columns(2)
     
     with ci_1:
@@ -1017,9 +1146,35 @@ with tab3:
             aug_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_aug_c")
             aug_start = aug_s_dt.strftime("%d/%m/%Y") if aug_s_dt else ""
             aug_comp = aug_c_dt.strftime("%d/%m/%Y") if aug_c_dt else ""
-            inmed_list.append(f"• IV Augmentin (Amoxicillin/Clavulanic Acid) {aug_dose} {aug_freq} [Started: {aug_start if aug_start else 'N/A'} | Completed: {aug_comp if aug_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Augmentin {aug_dose} {aug_freq} [Started: {aug_start if aug_start else 'N/A'} | Completed: {aug_comp if aug_comp else 'N/A'}]")
 
-        # 3. IV Meropenem
+        # 3. IV Cloxacillin
+        chk_cloxa_iv = st.checkbox("IV Cloxacillin", key="chk_in_cloxa_iv")
+        if chk_cloxa_iv:
+            c_d, c_f = st.columns(2)
+            cloxa_iv_dose = c_d.selectbox("Dose", ["500 mg", "1 g", "2 g"], key="sel_in_cloxa_iv_d")
+            cloxa_iv_freq = c_f.selectbox("Freq", ["QID", "TDS", "BD", "OD"], key="sel_in_cloxa_iv_f")
+            c_s, c_c = st.columns(2)
+            cloxa_iv_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cloxa_iv_s")
+            cloxa_iv_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cloxa_iv_c")
+            cloxa_iv_start = cloxa_iv_s_dt.strftime("%d/%m/%Y") if cloxa_iv_s_dt else ""
+            cloxa_iv_comp = cloxa_iv_c_dt.strftime("%d/%m/%Y") if cloxa_iv_c_dt else ""
+            inmed_list.append(f"• IV Cloxacillin {cloxa_iv_dose} {cloxa_iv_freq} [Started: {cloxa_iv_start if cloxa_iv_start else 'N/A'} | Completed: {cloxa_iv_comp if cloxa_iv_comp else 'N/A'}]")
+
+        # 4. IV Cefazolin
+        chk_cefaz_iv = st.checkbox("IV Cefazolin", key="chk_in_cefaz_iv")
+        if chk_cefaz_iv:
+            c_d, c_f = st.columns(2)
+            cefaz_iv_dose = c_d.selectbox("Dose", ["1 g", "500 mg", "2 g"], key="sel_in_cefaz_iv_d")
+            cefaz_iv_freq = c_f.selectbox("Freq", ["TDS", "BD", "OD"], key="sel_in_cefaz_iv_f")
+            c_s, c_c = st.columns(2)
+            cefaz_iv_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cefaz_iv_s")
+            cefaz_iv_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cefaz_iv_c")
+            cefaz_iv_start = cefaz_iv_s_dt.strftime("%d/%m/%Y") if cefaz_iv_s_dt else ""
+            cefaz_iv_comp = cefaz_iv_c_dt.strftime("%d/%m/%Y") if cefaz_iv_c_dt else ""
+            inmed_list.append(f"• IV Cefazolin {cefaz_iv_dose} {cefaz_iv_freq} [Started: {cefaz_iv_start if cefaz_iv_start else 'N/A'} | Completed: {cefaz_iv_comp if cefaz_iv_comp else 'N/A'}]")
+
+        # 5. IV Meropenem
         chk_mero = st.checkbox("IV Meropenem", key="chk_in_mero")
         if chk_mero:
             c_d, c_f = st.columns(2)
@@ -1032,8 +1187,8 @@ with tab3:
             mero_comp = mero_c_dt.strftime("%d/%m/%Y") if mero_c_dt else ""
             inmed_list.append(f"• IV Meropenem {mero_dose} {mero_freq} [Started: {mero_start if mero_start else 'N/A'} | Completed: {mero_comp if mero_comp else 'N/A'}]")
 
-        # 4. Tazosin
-        chk_tazo = st.checkbox("IV Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
+        # 6. Tazosin
+        chk_tazo = st.checkbox("Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
         if chk_tazo:
             c_d, c_f = st.columns(2)
             tazo_dose = c_d.selectbox("Dose", ["2.25g", "3.375g", "4.5g"], key="sel_in_tazo_d")
@@ -1045,8 +1200,8 @@ with tab3:
             tazo_comp = tazo_c_dt.strftime("%d/%m/%Y") if tazo_c_dt else ""
             inmed_list.append(f"• Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
 
-        # 5. Cefepime
-        chk_cefep = st.checkbox("IV Cefepime", key="chk_in_cefep")
+        # 7. Cefepime
+        chk_cefep = st.checkbox("Cefepime", key="chk_in_cefep")
         if chk_cefep:
             c_d, c_f = st.columns(2)
             cefep_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_cefep_d")
@@ -1058,8 +1213,8 @@ with tab3:
             cefep_comp = cefep_c_dt.strftime("%d/%m/%Y") if cefep_c_dt else ""
             inmed_list.append(f"• Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
 
-        # 6. Ceftriaxone
-        chk_ceftri = st.checkbox("IV Ceftriaxone", key="chk_in_ceftri")
+        # 8. Ceftriaxone
+        chk_ceftri = st.checkbox("Ceftriaxone", key="chk_in_ceftri")
         if chk_ceftri:
             c_d, c_f = st.columns(2)
             ceftri_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_ceftri_d")
@@ -1071,7 +1226,7 @@ with tab3:
             ceftri_comp = ceftri_c_dt.strftime("%d/%m/%Y") if ceftri_c_dt else ""
             inmed_list.append(f"• Ceftriaxone {ceftri_dose} {ceftri_freq} [Started: {ceftri_start if ceftri_start else 'N/A'} | Completed: {ceftri_comp if ceftri_comp else 'N/A'}]")
 
-        # 7. Fortum
+        # 9. Fortum
         chk_fortum = st.checkbox("IV Fortum (Ceftazidime)", key="chk_in_fortum")
         if chk_fortum:
             c_d, c_f = st.columns(2)
@@ -1085,46 +1240,7 @@ with tab3:
             inmed_list.append(f"• IV Fortum (Ceftazidime) {fortum_dose} {fortum_freq} [Started: {fortum_start if fortum_start else 'N/A'} | Completed: {fortum_comp if fortum_comp else 'N/A'}]")
 
     with ci_2:
-        # 8. Ciprofloxacin
-        chk_cipro = st.checkbox("IV Ciprofloxacin", key="chk_in_cipro")
-        if chk_cipro:
-            c_d, c_f = st.columns(2)
-            cipro_dose = c_d.selectbox("Dose", ["200 mg", "400 mg", "500 mg"], key="sel_in_cipro_d")
-            cipro_freq = c_f.selectbox("Freq", ["BD", "OD"], key="sel_in_cipro_f")
-            c_s, c_c = st.columns(2)
-            cipro_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cipro_s")
-            cipro_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cipro_c")
-            cipro_start = cipro_s_dt.strftime("%d/%m/%Y") if cipro_s_dt else ""
-            cipro_comp = cipro_c_dt.strftime("%d/%m/%Y") if cipro_c_dt else ""
-            inmed_list.append(f"• Ciprofloxacin {cipro_dose} {cipro_freq} [Started: {cipro_start if cipro_start else 'N/A'} | Completed: {cipro_comp if cipro_comp else 'N/A'}]")
-
-        # 9. Azithromycin
-        chk_azith = st.checkbox("Azithromycin", key="chk_in_azith")
-        if chk_azith:
-            c_d, c_f = st.columns(2)
-            azith_dose = c_d.selectbox("Dose", ["250 mg", "500 mg"], key="sel_in_azith_d")
-            azith_dur = c_f.selectbox("Duration", ["3 days", "5 days"], key="sel_in_azith_dur")
-            c_s, c_c = st.columns(2)
-            azith_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_azith_s")
-            azith_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_azith_c")
-            azith_start = azith_s_dt.strftime("%d/%m/%Y") if azith_s_dt else ""
-            azith_comp = azith_c_dt.strftime("%d/%m/%Y") if azith_c_dt else ""
-            inmed_list.append(f"• Azithromycin {azith_dose} ({azith_dur}) [Started: {azith_start if azith_start else 'N/A'} | Completed: {azith_comp if azith_comp else 'N/A'}]")
-
-        # 10. Clindamycin
-        chk_clinda = st.checkbox("Clindamycin", key="chk_in_clinda")
-        if chk_clinda:
-            c_d, c_f = st.columns(2)
-            clinda_dose = c_d.selectbox("Dose", ["300 mg", "600 mg"], key="sel_in_clinda_d")
-            clinda_freq = c_f.selectbox("Freq", ["TDS", "QID"], key="sel_in_clinda_f")
-            c_s, c_c = st.columns(2)
-            clinda_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_clinda_s")
-            clinda_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_clinda_c")
-            clinda_start = clinda_s_dt.strftime("%d/%m/%Y") if clinda_s_dt else ""
-            clinda_comp = clinda_c_dt.strftime("%d/%m/%Y") if clinda_c_dt else ""
-            inmed_list.append(f"• Clindamycin {clinda_dose} {clinda_freq} [Started: {clinda_start if clinda_start else 'N/A'} | Completed: {clinda_comp if clinda_comp else 'N/A'}]")
-
-        # 11. IV Hydrocortisone
+        # 10. IV Hydrocortisone
         chk_hcort = st.checkbox("IV Hydrocortisone", key="chk_in_hcort")
         if chk_hcort:
             c_d, c_f = st.columns(2)
@@ -1137,7 +1253,7 @@ with tab3:
             hcort_comp = hcort_c_dt.strftime("%d/%m/%Y") if hcort_c_dt else ""
             inmed_list.append(f"• IV Hydrocortisone {hcort_dose} {hcort_freq} [Started: {hcort_start if hcort_start else 'N/A'} | Completed: {hcort_comp if hcort_comp else 'N/A'}]")
 
-        # 12. IV Dexa
+        # 11. IV Dexa
         chk_dexain = st.checkbox("IV Dexamethasone", key="chk_in_dexain")
         if chk_dexain:
             c_d, c_f = st.columns(2)
@@ -1150,7 +1266,7 @@ with tab3:
             dexain_comp = dexain_c_dt.strftime("%d/%m/%Y") if dexain_c_dt else ""
             inmed_list.append(f"• IV Dexamethasone {dexain_dose} {dexain_freq} [Started: {dexain_start if dexain_start else 'N/A'} | Completed: {dexain_comp if dexain_comp else 'N/A'}]")
 
-        # 13. IV Pantoprazole
+        # 12. IV Pantoprazole
         chk_pantoin = st.checkbox("IV Pantoprazole", key="chk_in_panto")
         if chk_pantoin:
             c_d, c_f = st.columns(2)
@@ -1163,7 +1279,7 @@ with tab3:
             pantoin_comp = pantoin_c_dt.strftime("%d/%m/%Y") if pantoin_c_dt else ""
             inmed_list.append(f"• IV Pantoprazole {pantoin_dose} {pantoin_freq} [Started: {pantoin_start if pantoin_start else 'N/A'} | Completed: {pantoin_comp if pantoin_comp else 'N/A'}]")
 
-        # 14. IV GTN
+        # 13. IV GTN
         chk_gtnin = st.checkbox("IV GTN Infusion", key="chk_in_gtn")
         if chk_gtnin:
             c_s, c_c = st.columns(2)
@@ -1173,7 +1289,7 @@ with tab3:
             gtnin_comp = gtnin_c_dt.strftime("%d/%m/%Y") if gtnin_c_dt else ""
             inmed_list.append(f"• IV GTN Infusion [Started: {gtnin_start if gtnin_start else 'N/A'} | Completed: {gtnin_comp if gtnin_comp else 'N/A'}]")
 
-        # 15. Nebuliser Salbutamol
+        # 14. Nebuliser Salbutamol
         chk_salb = st.checkbox("Nebuliser Salbutamol / Combivent", key="chk_in_salb")
         if chk_salb:
             c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
@@ -1184,7 +1300,7 @@ with tab3:
             salb_comp = salb_c_dt.strftime("%d/%m/%Y") if salb_c_dt else ""
             inmed_list.append(f"• Nebuliser Salbutamol {c_f} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
 
-        # 16. Neb Combivent
+        # 15. Neb Pulmicort
         chk_comb = st.checkbox("Nebuliser Pulmicort (Budesonide)", key="chk_in_pulm")
         if chk_comb:
             c_d = st.selectbox("Dose", ["0.5mg", "1mg"], key="sel_in_pulm_d")
@@ -1195,7 +1311,7 @@ with tab3:
             pulm_comp = pulm_c_dt.strftime("%d/%m/%Y") if pulm_c_dt else ""
             inmed_list.append(f"• Nebuliser Pulmicort {c_d} [Started: {pulm_start if pulm_start else 'N/A'} | Completed: {pulm_comp if pulm_comp else 'N/A'}]")
 
-        # 17. IV Acyclovir
+        # 16. IV Acyclovir
         chk_acyclo = st.checkbox("IV Acyclovir", key="chk_in_acyclo")
         if chk_acyclo:
             c_d, c_f = st.columns(2)
@@ -1207,6 +1323,205 @@ with tab3:
             acyclo_start = acyclo_s_dt.strftime("%d/%m/%Y") if acyclo_s_dt else ""
             acyclo_comp = acyclo_c_dt.strftime("%d/%m/%Y") if acyclo_c_dt else ""
             inmed_list.append(f"• IV Acyclovir {acyclo_dose} {acyclo_freq} [Started: {acyclo_start if acyclo_start else 'N/A'} | Completed: {acyclo_comp if acyclo_comp else 'N/A'}]")
+
+    st.markdown("#### 💊 Inpatient Oral Medications Administered")
+    co_1, co_2 = st.columns(2)
+    with co_1:
+        # 1. Oral Augmentin
+        chk_in_o_aug = st.checkbox("Oral Augmentin", key="chk_in_o_aug")
+        if chk_in_o_aug:
+            c_d, c_f = st.columns(2)
+            o_aug_d = c_d.selectbox("Dose", ["625 mg", "375 mg", "1 g"], key="sel_in_o_aug_d")
+            o_aug_f = c_f.selectbox("Freq", ["TDS", "BD", "OD"], key="sel_in_o_aug_f")
+            c_s, c_c = st.columns(2)
+            o_aug_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_aug_s")
+            o_aug_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_aug_c")
+            st_str = o_aug_s_dt.strftime("%d/%m/%Y") if o_aug_s_dt else ""
+            cp_str = o_aug_c_dt.strftime("%d/%m/%Y") if o_aug_c_dt else ""
+            inmed_list.append(f"• Oral Augmentin {o_aug_d} {o_aug_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 2. Oral Unasyn
+        chk_in_o_unasyn = st.checkbox("Oral Unasyn (Sultamicillin)", key="chk_in_o_unasyn")
+        if chk_in_o_unasyn:
+            c_d, c_f = st.columns(2)
+            o_unasyn_d = c_d.selectbox("Dose", ["375 mg", "750 mg"], key="sel_in_o_unasyn_d")
+            o_unasyn_f = c_f.selectbox("Freq", ["BD", "TDS"], key="sel_in_o_unasyn_f")
+            c_s, c_c = st.columns(2)
+            o_unasyn_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_unasyn_s")
+            o_unasyn_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_unasyn_c")
+            st_str = o_unasyn_s_dt.strftime("%d/%m/%Y") if o_unasyn_s_dt else ""
+            cp_str = o_unasyn_c_dt.strftime("%d/%m/%Y") if o_unasyn_c_dt else ""
+            inmed_list.append(f"• Oral Unasyn {o_unasyn_d} {o_unasyn_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 3. Oral Clindamycin
+        chk_in_o_clinda = st.checkbox("Oral Clindamycin", key="chk_in_o_clinda")
+        if chk_in_o_clinda:
+            c_d, c_f = st.columns(2)
+            o_clinda_d = c_d.selectbox("Dose", ["300 mg", "150 mg", "450 mg", "600 mg"], key="sel_in_o_clinda_d")
+            o_clinda_f = c_f.selectbox("Freq", ["TDS", "QID", "BD"], key="sel_in_o_clinda_f")
+            c_s, c_c = st.columns(2)
+            o_clinda_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_clinda_s")
+            o_clinda_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_clinda_c")
+            st_str = o_clinda_s_dt.strftime("%d/%m/%Y") if o_clinda_s_dt else ""
+            cp_str = o_clinda_c_dt.strftime("%d/%m/%Y") if o_clinda_c_dt else ""
+            inmed_list.append(f"• Oral Clindamycin {o_clinda_d} {o_clinda_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 4. Oral Cloxacillin
+        chk_in_o_cloxa = st.checkbox("Oral Cloxacillin", key="chk_in_o_cloxa")
+        if chk_in_o_cloxa:
+            c_d, c_f = st.columns(2)
+            o_cloxa_d = c_d.selectbox("Dose", ["500 mg", "1 g"], key="sel_in_o_cloxa_d")
+            o_cloxa_f = c_f.selectbox("Freq", ["QID", "TDS", "BD", "OD"], key="sel_in_o_cloxa_f")
+            c_s, c_c = st.columns(2)
+            o_cloxa_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_cloxa_s")
+            o_cloxa_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_cloxa_c")
+            st_str = o_cloxa_s_dt.strftime("%d/%m/%Y") if o_cloxa_s_dt else ""
+            cp_str = o_cloxa_c_dt.strftime("%d/%m/%Y") if o_cloxa_c_dt else ""
+            inmed_list.append(f"• Oral Cloxacillin {o_cloxa_d} {o_cloxa_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 5. Oral Ciprofloxacin
+        chk_in_o_cipro = st.checkbox("Oral Ciprofloxacin", key="chk_in_o_cipro")
+        if chk_in_o_cipro:
+            c_d, c_f = st.columns(2)
+            o_cipro_d = c_d.selectbox("Dose", ["500 mg", "250 mg", "750 mg"], key="sel_in_o_cipro_d")
+            o_cipro_f = c_f.selectbox("Freq", ["BD", "OD"], key="sel_in_o_cipro_f")
+            c_s, c_c = st.columns(2)
+            o_cipro_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_cipro_s")
+            o_cipro_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_cipro_c")
+            st_str = o_cipro_s_dt.strftime("%d/%m/%Y") if o_cipro_s_dt else ""
+            cp_str = o_cipro_c_dt.strftime("%d/%m/%Y") if o_cipro_c_dt else ""
+            inmed_list.append(f"• Oral Ciprofloxacin {o_cipro_d} {o_cipro_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 6. Oral Felodipine
+        chk_in_o_felod = st.checkbox("Oral Felodipine", key="chk_in_o_felod")
+        if chk_in_o_felod:
+            c_d, c_f = st.columns(2)
+            o_felod_d = c_d.selectbox("Dose", ["5 mg", "10 mg"], key="sel_in_o_felod_d")
+            o_felod_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_felod_f")
+            c_s, c_c = st.columns(2)
+            o_felod_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_felod_s")
+            o_felod_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_felod_c")
+            st_str = o_felod_s_dt.strftime("%d/%m/%Y") if o_felod_s_dt else ""
+            cp_str = o_felod_c_dt.strftime("%d/%m/%Y") if o_felod_c_dt else ""
+            inmed_list.append(f"• Oral Felodipine {o_felod_d} {o_felod_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 7. Oral Amlodipine
+        chk_in_o_amlo = st.checkbox("Oral Amlodipine", key="chk_in_o_amlo")
+        if chk_in_o_amlo:
+            c_d, c_f = st.columns(2)
+            o_amlo_d = c_d.selectbox("Dose", ["10 mg", "5 mg"], key="sel_in_o_amlo_d")
+            o_amlo_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_amlo_f")
+            c_s, c_c = st.columns(2)
+            o_amlo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_amlo_s")
+            o_amlo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_amlo_c")
+            st_str = o_amlo_s_dt.strftime("%d/%m/%Y") if o_amlo_s_dt else ""
+            cp_str = o_amlo_c_dt.strftime("%d/%m/%Y") if o_amlo_c_dt else ""
+            inmed_list.append(f"• Oral Amlodipine {o_amlo_d} {o_amlo_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 8. Oral Prazosin
+        chk_in_o_prazo = st.checkbox("Oral Prazosin", key="chk_in_o_prazo")
+        if chk_in_o_prazo:
+            c_d, c_f = st.columns(2)
+            o_prazo_d = c_d.selectbox("Dose", ["0.5 mg", "1 mg", "1.5 mg", "2 mg", "2.5 mg", "3 mg", "3.5 mg", "4 mg", "4.5 mg", "5 mg"], key="sel_in_o_prazo_d")
+            o_prazo_f = c_f.selectbox("Freq", ["BD", "TDS", "QID", "OD"], key="sel_in_o_prazo_f")
+            c_s, c_c = st.columns(2)
+            o_prazo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_prazo_s")
+            o_prazo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_prazo_c")
+            st_str = o_prazo_s_dt.strftime("%d/%m/%Y") if o_prazo_s_dt else ""
+            cp_str = o_prazo_c_dt.strftime("%d/%m/%Y") if o_prazo_c_dt else ""
+            inmed_list.append(f"• Oral Prazosin {o_prazo_d} {o_prazo_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+    with co_2:
+        # 9. Oral Bisoprolol
+        chk_in_o_biso = st.checkbox("Oral Bisoprolol", key="chk_in_o_biso")
+        if chk_in_o_biso:
+            c_d, c_f = st.columns(2)
+            o_biso_d = c_d.selectbox("Dose", ["2.5 mg", "1.25 mg", "3.75 mg", "5 mg", "7.5 mg", "10 mg"], key="sel_in_o_biso_d")
+            o_biso_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_biso_f")
+            c_s, c_c = st.columns(2)
+            o_biso_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_biso_s")
+            o_biso_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_biso_c")
+            st_str = o_biso_s_dt.strftime("%d/%m/%Y") if o_biso_s_dt else ""
+            cp_str = o_biso_c_dt.strftime("%d/%m/%Y") if o_biso_c_dt else ""
+            inmed_list.append(f"• Oral Bisoprolol {o_biso_d} {o_biso_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 10. Oral Metoprolol
+        chk_in_o_metop = st.checkbox("Oral Metoprolol", key="chk_in_o_metop")
+        if chk_in_o_metop:
+            c_d, c_f = st.columns(2)
+            o_metop_d = c_d.selectbox("Dose", ["25 mg", "50 mg", "75 mg", "100 mg"], key="sel_in_o_metop_d")
+            o_metop_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_metop_f")
+            c_s, c_c = st.columns(2)
+            o_metop_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_metop_s")
+            o_metop_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_metop_c")
+            st_str = o_metop_s_dt.strftime("%d/%m/%Y") if o_metop_s_dt else ""
+            cp_str = o_metop_c_dt.strftime("%d/%m/%Y") if o_metop_c_dt else ""
+            inmed_list.append(f"• Oral Metoprolol {o_metop_d} {o_metop_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 11. Oral Carvedilol
+        chk_in_o_carved = st.checkbox("Oral Carvedilol", key="chk_in_o_carved")
+        if chk_in_o_carved:
+            c_d, c_f = st.columns(2)
+            o_carved_d = c_d.selectbox("Dose", ["3.125 mg", "6.25 mg", "12.5 mg", "25 mg"], key="sel_in_o_carved_d")
+            o_carved_f = c_f.selectbox("Freq", ["BD", "OD"], key="sel_in_o_carved_f")
+            c_s, c_c = st.columns(2)
+            o_carved_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_carved_s")
+            o_carved_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_carved_c")
+            st_str = o_carved_s_dt.strftime("%d/%m/%Y") if o_carved_s_dt else ""
+            cp_str = o_carved_c_dt.strftime("%d/%m/%Y") if o_carved_c_dt else ""
+            inmed_list.append(f"• Oral Carvedilol {o_carved_d} {o_carved_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 12. Oral Spironolactone
+        chk_in_o_spiro = st.checkbox("Oral Spironolactone", key="chk_in_o_spiro")
+        if chk_in_o_spiro:
+            c_d, c_f = st.columns(2)
+            o_spiro_d = c_d.selectbox("Dose", ["25 mg", "12.5 mg", "37.5 mg", "50 mg", "75 mg", "100 mg"], key="sel_in_o_spiro_d")
+            o_spiro_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_spiro_f")
+            c_s, c_c = st.columns(2)
+            o_spiro_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_spiro_s")
+            o_spiro_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_spiro_c")
+            st_str = o_spiro_s_dt.strftime("%d/%m/%Y") if o_spiro_s_dt else ""
+            cp_str = o_spiro_c_dt.strftime("%d/%m/%Y") if o_spiro_c_dt else ""
+            inmed_list.append(f"• Oral Spironolactone {o_spiro_d} {o_spiro_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 13. Oral Frusemide
+        chk_in_o_fruse = st.checkbox("Oral Frusemide", key="chk_in_o_fruse")
+        if chk_in_o_fruse:
+            c_d, c_f = st.columns(2)
+            o_fruse_d = c_d.selectbox("Dose", ["40 mg", "20 mg", "60 mg", "80 mg"], key="sel_in_o_fruse_d")
+            o_fruse_f = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_in_o_fruse_f")
+            c_s, c_c = st.columns(2)
+            o_fruse_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_fruse_s")
+            o_fruse_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_fruse_c")
+            st_str = o_fruse_s_dt.strftime("%d/%m/%Y") if o_fruse_s_dt else ""
+            cp_str = o_fruse_c_dt.strftime("%d/%m/%Y") if o_fruse_c_dt else ""
+            inmed_list.append(f"• Oral Frusemide {o_fruse_d} {o_fruse_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 14. Oral Dapagliflozin
+        chk_in_o_dapa = st.checkbox("Oral Dapagliflozin", key="chk_in_o_dapa")
+        if chk_in_o_dapa:
+            c_d, c_f = st.columns(2)
+            o_dapa_d = c_d.selectbox("Dose", ["10 mg"], key="sel_in_o_dapa_d")
+            o_dapa_f = c_f.selectbox("Freq", ["OD"], key="sel_in_o_dapa_f")
+            c_s, c_c = st.columns(2)
+            o_dapa_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_dapa_s")
+            o_dapa_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_dapa_c")
+            st_str = o_dapa_s_dt.strftime("%d/%m/%Y") if o_dapa_s_dt else ""
+            cp_str = o_dapa_c_dt.strftime("%d/%m/%Y") if o_dapa_c_dt else ""
+            inmed_list.append(f"• Oral Dapagliflozin {o_dapa_d} {o_dapa_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+
+        # 15. Oral Empagliflozin
+        chk_in_o_empa = st.checkbox("Oral Empagliflozin", key="chk_in_o_empa")
+        if chk_in_o_empa:
+            c_d, c_f = st.columns(2)
+            o_empa_d = c_d.selectbox("Dose", ["10 mg", "12.5 mg", "25 mg"], key="sel_in_o_empa_d")
+            o_empa_f = c_f.selectbox("Freq", ["OD"], key="sel_in_o_empa_f")
+            c_s, c_c = st.columns(2)
+            o_empa_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_empa_s")
+            o_empa_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_empa_c")
+            st_str = o_empa_s_dt.strftime("%d/%m/%Y") if o_empa_s_dt else ""
+            cp_str = o_empa_c_dt.strftime("%d/%m/%Y") if o_empa_c_dt else ""
+            inmed_list.append(f"• Oral Empagliflozin {o_empa_d} {o_empa_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
 
     inmed_custom = st.text_area("Other Inpatient Medications / Infusions Administered", value="", key="txt_inmed_custom", placeholder="e.g. IV Magnesium Sulfate 2g STAT, IV Potassium Chloride 40 mmol infusion")
 
@@ -1619,7 +1934,7 @@ with tab5:
         chk_hm_empa = st.checkbox("Empagliflozin", key="chk_hm_empa")
         if chk_hm_empa:
             c_d, c_s = st.columns([2, 1])
-            hm_empa_dose = c_d.selectbox("Dose", ["10 mg OD", "25 mg OD"], key="sel_hm_empa_dose")
+            hm_empa_dose = c_d.selectbox("Dose", ["10 mg OD", "12.5 mg OD", "25 mg OD"], key="sel_hm_empa_dose")
             hm_empa_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_empa_stat")
             hm_empa_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_empa_reason", placeholder="e.g. Reason for change / withholding")
             med_name = f"Empagliflozin {hm_empa_dose}"
@@ -1742,7 +2057,7 @@ with tab5:
         chk_hm_spiro = st.checkbox("Spironolactone", key="chk_hm_spiro")
         if chk_hm_spiro:
             c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_spiro_dose = c_d.selectbox("Dose", ["25 mg", "12.5 mg", "37.5 mg", "50 mg"], key="sel_hm_spiro_dose")
+            hm_spiro_dose = c_d.selectbox("Dose", ["25 mg", "12.5 mg", "37.5 mg", "50 mg", "75 mg", "100 mg"], key="sel_hm_spiro_dose")
             hm_spiro_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_hm_spiro_freq")
             hm_spiro_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_spiro_stat")
             hm_spiro_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_spiro_reason", placeholder="e.g. Reason for change / withholding")
@@ -1759,7 +2074,7 @@ with tab5:
         if chk_hm_fruse:
             c_d, c_f, c_s = st.columns([1, 1, 1])
             hm_fruse_dose = c_d.selectbox("Dose", ["40 mg", "20 mg", "60 mg", "80 mg"], key="sel_hm_fruse_dose")
-            hm_fruse_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_hm_fruse_freq")
+            hm_fruse_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_hm_fruse_freq")
             hm_fruse_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_fruse_stat")
             hm_fruse_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_fruse_reason", placeholder="e.g. Reason for change / withholding")
             med_name = f"Frusemide {hm_fruse_dose} {hm_fruse_freq}"
