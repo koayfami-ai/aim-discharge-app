@@ -154,7 +154,7 @@ def _get_reconciled_meds_data(ss):
         dose = ss.get('sel_hm_dapa_dose', '10 mg OD')
         stat = ss.get('sel_hm_dapa_stat', 'Continue in ward and discharge')
         reason = ss.get('txt_hm_dapa_reason', '')
-        m_name = f'Dapagliflozin (Dapa) {dose}'
+        m_name = f'Dapagliflozin {dose}'
         e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
         home_meds_list.append(e_str)
         if _is_continued_home_med(stat):
@@ -215,7 +215,7 @@ def _get_reconciled_meds_data(ss):
         else:
             withheld_home_meds.append((m_name, stat, reason))
 
-    # 9. Gliclazide Standard
+    # 9. Gliclazide 
     if ss.get('chk_hm_glic_std'):
         dose = ss.get('sel_hm_glic_std_dose', '80 mg')
         freq = ss.get('sel_hm_glic_std_freq', 'BD')
@@ -1331,7 +1331,7 @@ with tab3:
         chk_in_o_aug = st.checkbox("Oral Augmentin", key="chk_in_o_aug")
         if chk_in_o_aug:
             c_d, c_f = st.columns(2)
-            o_aug_d = c_d.selectbox("Dose", ["625 mg", "375 mg", "1 g"], key="sel_in_o_aug_d")
+            o_aug_d = c_d.selectbox("Dose", ["625 mg", "1 g"], key="sel_in_o_aug_d")
             o_aug_f = c_f.selectbox("Freq", ["TDS", "BD", "OD"], key="sel_in_o_aug_f")
             c_s, c_c = st.columns(2)
             o_aug_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_aug_s")
