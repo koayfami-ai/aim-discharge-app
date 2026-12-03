@@ -1188,7 +1188,7 @@ with tab3:
             inmed_list.append(f"• IV Meropenem {mero_dose} {mero_freq} [Started: {mero_start if mero_start else 'N/A'} | Completed: {mero_comp if mero_comp else 'N/A'}]")
 
         # 6. Tazosin
-        chk_tazo = st.checkbox("Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
+        chk_tazo = st.checkbox("IV Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
         if chk_tazo:
             c_d, c_f = st.columns(2)
             tazo_dose = c_d.selectbox("Dose", ["2.25g", "3.375g", "4.5g"], key="sel_in_tazo_d")
@@ -1201,7 +1201,7 @@ with tab3:
             inmed_list.append(f"• Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
 
         # 7. Cefepime
-        chk_cefep = st.checkbox("Cefepime", key="chk_in_cefep")
+        chk_cefep = st.checkbox("IV Cefepime", key="chk_in_cefep")
         if chk_cefep:
             c_d, c_f = st.columns(2)
             cefep_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_cefep_d")
@@ -1214,7 +1214,7 @@ with tab3:
             inmed_list.append(f"• Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
 
         # 8. Ceftriaxone
-        chk_ceftri = st.checkbox("Ceftriaxone", key="chk_in_ceftri")
+        chk_ceftri = st.checkbox("IV Ceftriaxone", key="chk_in_ceftri")
         if chk_ceftri:
             c_d, c_f = st.columns(2)
             ceftri_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_ceftri_d")
