@@ -154,7 +154,7 @@ def _get_reconciled_meds_data(ss):
         dose = ss.get('sel_hm_dapa_dose', '10 mg OD')
         stat = ss.get('sel_hm_dapa_stat', 'Continue in ward and discharge')
         reason = ss.get('txt_hm_dapa_reason', '')
-        m_name = f'Dapagliflozin (Dapa) {dose}'
+        m_name = f'Dapagliflozin {dose}'
         e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
         home_meds_list.append(e_str)
         if _is_continued_home_med(stat):
@@ -190,11 +190,25 @@ def _get_reconciled_meds_data(ss):
 
     # 7. SC Insulin
     if ss.get('chk_hm_ins'):
-        reg = ss.get('sel_hm_ins_regimen', 'Actrapid (TDS)')
-        dose = ss.get('txt_hm_ins_dose', '')
+        type1 = ss.get('sel_hm_ins_t1', 'SC Actrapid')
+        dose1 = ss.get('txt_hm_ins_d1', '8u')
+        freq1 = ss.get('sel_hm_ins_f1', 'TDS')
+        type2 = ss.get('sel_hm_ins_t2', 'None')
+        dose2 = ss.get('txt_hm_ins_d2', '')
+        freq2 = ss.get('sel_hm_ins_f2', 'ON')
         stat = ss.get('sel_hm_ins_stat', 'Continue in ward and discharge')
         reason = ss.get('txt_hm_ins_reason', '')
-        m_name = f'SC Insulin {reg}' + (f' ({dose})' if dose else '')
+        
+        if 'sel_hm_ins_reg' in ss and not ss.get('sel_hm_ins_t1'):
+            old_reg = ss.get('sel_hm_ins_reg', 'Actrapid (TDS)')
+            old_dose = ss.get('txt_hm_ins_dose', '')
+            m_name = f'SC Insulin {old_reg}' + (f' ({old_dose})' if old_dose else '')
+        else:
+            m_str = f'{type1} {dose1} {freq1}'
+            if type2 and type2 != 'None' and dose2.strip():
+                m_str += f' + {type2} {dose2} {freq2}'
+            m_name = f'SC Insulin ({m_str})'
+            
         e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
         home_meds_list.append(e_str)
         if _is_continued_home_med(stat):
@@ -1107,7 +1121,7 @@ with tab3:
         chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
         so_vte_detail = ""
         if chk_so_vte:
-            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
+            so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane / LMWH (1 mg/kg BD)", "SC Clexane / LMWH (1 mg/kg OD)", "SC Clexane / LMWH (40 mg OD)", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
             
         chk_so_cardiac_mon = st.checkbox("Continuous Cardiac Telemetry / Monitoring", key="chk_so_cardiac_mon")
         chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", value=True, key="chk_so_io")
@@ -1195,7 +1209,7 @@ with tab3:
             inmed_list.append(f"• IV Meropenem {mero_dose} {mero_freq} [Started: {mero_start if mero_start else 'N/A'} | Completed: {mero_comp if mero_comp else 'N/A'}]")
 
         # 6. Tazosin
-        chk_tazo = st.checkbox("Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
+        chk_tazo = st.checkbox("IV Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
         if chk_tazo:
             c_d, c_f = st.columns(2)
             tazo_dose = c_d.selectbox("Dose", ["2.25g", "3.375g", "4.5g"], key="sel_in_tazo_d")
@@ -1205,10 +1219,10 @@ with tab3:
             tazo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_tazo_c")
             tazo_start = tazo_s_dt.strftime("%d/%m/%Y") if tazo_s_dt else ""
             tazo_comp = tazo_c_dt.strftime("%d/%m/%Y") if tazo_c_dt else ""
-            inmed_list.append(f"• Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
 
         # 7. Cefepime
-        chk_cefep = st.checkbox("Cefepime", key="chk_in_cefep")
+        chk_cefep = st.checkbox("IV Cefepime", key="chk_in_cefep")
         if chk_cefep:
             c_d, c_f = st.columns(2)
             cefep_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_cefep_d")
@@ -1218,10 +1232,10 @@ with tab3:
             cefep_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cefep_c")
             cefep_start = cefep_s_dt.strftime("%d/%m/%Y") if cefep_s_dt else ""
             cefep_comp = cefep_c_dt.strftime("%d/%m/%Y") if cefep_c_dt else ""
-            inmed_list.append(f"• Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
 
         # 8. Ceftriaxone
-        chk_ceftri = st.checkbox("Ceftriaxone", key="chk_in_ceftri")
+        chk_ceftri = st.checkbox("IV Ceftriaxone", key="chk_in_ceftri")
         if chk_ceftri:
             c_d, c_f = st.columns(2)
             ceftri_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_ceftri_d")
@@ -1231,7 +1245,7 @@ with tab3:
             ceftri_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_ceftri_c")
             ceftri_start = ceftri_s_dt.strftime("%d/%m/%Y") if ceftri_s_dt else ""
             ceftri_comp = ceftri_c_dt.strftime("%d/%m/%Y") if ceftri_c_dt else ""
-            inmed_list.append(f"• Ceftriaxone {ceftri_dose} {ceftri_freq} [Started: {ceftri_start if ceftri_start else 'N/A'} | Completed: {ceftri_comp if ceftri_comp else 'N/A'}]")
+            inmed_list.append(f"• IV Ceftriaxone {ceftri_dose} {ceftri_freq} [Started: {ceftri_start if ceftri_start else 'N/A'} | Completed: {ceftri_comp if ceftri_comp else 'N/A'}]")
 
         # 9. Fortum
         chk_fortum = st.checkbox("IV Fortum (Ceftazidime)", key="chk_in_fortum")
@@ -1297,15 +1311,36 @@ with tab3:
             inmed_list.append(f"• IV GTN Infusion [Started: {gtnin_start if gtnin_start else 'N/A'} | Completed: {gtnin_comp if gtnin_comp else 'N/A'}]")
 
         # 14. Nebuliser Salbutamol
-        chk_salb = st.checkbox("Nebuliser Salbutamol / Combivent", key="chk_in_salb")
+        chk_salb = st.checkbox("Nebuliser Salbutamol", key="chk_in_salb")
         if chk_salb:
-            c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
+            c_f = st.selectbox("Freq", ["2 hrly", "4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
             c_s, c_c = st.columns(2)
             salb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_salb_s")
             salb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_salb_c")
             salb_start = salb_s_dt.strftime("%d/%m/%Y") if salb_s_dt else ""
             salb_comp = salb_c_dt.strftime("%d/%m/%Y") if salb_c_dt else ""
             inmed_list.append(f"• Nebuliser Salbutamol {c_f} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
+
+        # 14b. Nebuliser Combivent
+        chk_comb_neb = st.checkbox("Nebuliser Combivent", key="chk_in_comb_neb")
+        if chk_comb_neb:
+            c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_comb_f")
+            c_s, c_c = st.columns(2)
+            comb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_comb_s")
+            comb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_comb_c")
+            comb_start = comb_s_dt.strftime("%d/%m/%Y") if comb_s_dt else ""
+            comb_comp = comb_c_dt.strftime("%d/%m/%Y") if comb_c_dt else ""
+            inmed_list.append(f"• Nebuliser Combivent {c_f} [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
+
+        # 14c. Neb GTN 5 mg PRN
+        chk_gtn_neb = st.checkbox("Neb GTN 5 mg PRN", key="chk_in_gtn_neb")
+        if chk_gtn_neb:
+            c_s, c_c = st.columns(2)
+            gtn_n_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_n_s")
+            gtn_n_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_n_c")
+            gtn_n_start = gtn_n_s_dt.strftime("%d/%m/%Y") if gtn_n_s_dt else ""
+            gtn_n_comp = gtn_n_c_dt.strftime("%d/%m/%Y") if gtn_n_c_dt else ""
+            inmed_list.append(f"• Neb GTN 5 mg PRN [Started: {gtn_n_start if gtn_n_start else 'N/A'} | Completed: {gtn_n_comp if gtn_n_comp else 'N/A'}]")
 
         # 15. Neb Pulmicort
         chk_comb = st.checkbox("Nebuliser Pulmicort (Budesonide)", key="chk_in_pulm")
@@ -1952,14 +1987,14 @@ with tab5:
             else:
                 withheld_home_meds.append((med_name, hm_empa_stat, hm_empa_reason))
 
-        # 4. Dapagliflozin (Dapa)
-        chk_hm_dapa = st.checkbox("Dapagliflozin (Dapa)", key="chk_hm_dapa")
+        # 4. Dapagliflozin
+        chk_hm_dapa = st.checkbox("Dapagliflozin", key="chk_hm_dapa")
         if chk_hm_dapa:
             c_d, c_s = st.columns([2, 1])
             hm_dapa_dose = c_d.selectbox("Dose", ["10 mg OD"], key="sel_hm_dapa_dose")
             hm_dapa_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_dapa_stat")
             hm_dapa_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_dapa_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Dapagliflozin (Dapa) {hm_dapa_dose}"
+            med_name = f"Dapagliflozin {hm_dapa_dose}"
             entry_str = f"• {med_name} — [{hm_dapa_stat}]" + (f" (Reason: {hm_dapa_reason})" if hm_dapa_reason else "")
             home_meds_list.append(entry_str)
             if hm_dapa_stat in ["Continue in ward and discharge", "Withheld and restart on discharge", "Reduce", "Increase"]:
@@ -1967,8 +2002,8 @@ with tab5:
             else:
                 withheld_home_meds.append((med_name, hm_dapa_stat, hm_dapa_reason))
 
-        # 5. Atorvastatin (Atorva)
-        chk_hm_atorva = st.checkbox("Atorvastatin (Atorva)", key="chk_hm_atorva")
+        # 5. Atorvastatin
+        chk_hm_atorva = st.checkbox("Atorvastatin", key="chk_hm_atorva")
         if chk_hm_atorva:
             c_d, c_s = st.columns([2, 1])
             hm_atorva_dose = c_d.selectbox("Dose", ["40 mg OD", "10 mg OD", "20 mg OD", "80 mg OD"], key="sel_hm_atorva_dose")
@@ -2000,12 +2035,28 @@ with tab5:
         # 7. SC Insulin
         chk_hm_ins = st.checkbox("Subcutaneous Insulin", key="chk_hm_ins")
         if chk_hm_ins:
-            c_reg, c_d, c_s = st.columns([1.5, 1, 1])
-            hm_ins_reg = c_reg.selectbox("Regimen", ["Actrapid (TDS)", "Mixtard (BD)", "Insulatard (ON)", "Others"], key="sel_hm_ins_reg")
-            hm_ins_dose = c_d.text_input("Dose Details", value="8u TDS" if "Actrapid" in hm_ins_reg else ("16u BD" if "Mixtard" in hm_ins_reg else "10u ON"), key="txt_hm_ins_dose")
+            st.caption("Configure Subcutaneous Insulin Regimen (Supports Dual / Basal-Bolus combination):")
+            ins_types_options = ["SC Actrapid", "SC NovoRapid", "SC Insulatard", "SC Mixtard", "SC Glargine / Lantus", "SC Humalog", "SC Levemir"]
+            ins_freq_options = ["TDS", "BD", "ON", "OD", "QID"]
+            
+            c_reg1, c_d1, c_f1 = st.columns([1.5, 1, 1])
+            hm_ins_t1 = c_reg1.selectbox("Type #1", ins_types_options, index=0, key="sel_hm_ins_t1")
+            hm_ins_d1 = c_d1.text_input("Dose #1", value="8u", key="txt_hm_ins_d1")
+            hm_ins_f1 = c_f1.selectbox("Freq #1", ins_freq_options, index=0, key="sel_hm_ins_f1")
+            
+            c_reg2, c_d2, c_f2 = st.columns([1.5, 1, 1])
+            hm_ins_t2 = c_reg2.selectbox("Type #2 (Optional)", ["None"] + ins_types_options, index=3, key="sel_hm_ins_t2")
+            hm_ins_d2 = c_d2.text_input("Dose #2", value="10u" if hm_ins_t2 != "None" else "", key="txt_hm_ins_d2")
+            hm_ins_f2 = c_f2.selectbox("Freq #2", ins_freq_options, index=2, key="sel_hm_ins_f2")
+            
+            c_s, c_r = st.columns([1.5, 2.5])
             hm_ins_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_ins_stat")
-            hm_ins_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_ins_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"SC Insulin {hm_ins_reg}: {hm_ins_dose}"
+            hm_ins_reason = c_r.text_input("Reason for Status Change / Notes", value="", key="txt_hm_ins_reason", placeholder="e.g. Dose adjusted for glycemic control")
+            
+            m_str = f"{hm_ins_t1} {hm_ins_d1} {hm_ins_f1}"
+            if hm_ins_t2 and hm_ins_t2 != "None" and hm_ins_d2.strip():
+                m_str += f" + {hm_ins_t2} {hm_ins_d2} {hm_ins_f2}"
+            med_name = f"SC Insulin ({m_str})"
             entry_str = f"• {med_name} — [{hm_ins_stat}]" + (f" (Reason: {hm_ins_reason})" if hm_ins_reason else "")
             home_meds_list.append(entry_str)
             if hm_ins_stat in ["Continue in ward and discharge", "Withheld and restart on discharge", "Reduce", "Increase"]:
@@ -2333,12 +2384,29 @@ with tab5:
         m_insulin = st.checkbox("SC Insulin Regimens", value=False, key="chk_m_insulin")
         val_insulin = ""
         if m_insulin:
-            c1, c2 = st.columns([1.5, 1])
+            st.caption("Configure Prescribed Discharge Subcutaneous Insulin (Supports Dual / Basal-Bolus combination):")
+            ins_types_options = ["SC Actrapid", "SC NovoRapid", "SC Insulatard", "SC Mixtard", "SC Glargine / Lantus", "SC Humalog", "SC Levemir"]
+            ins_freq_options = ["TDS", "BD", "ON", "OD", "QID"]
+            
+            c1, c2, c3 = st.columns([1.5, 1, 1])
             with c1:
-                ins_type = st.selectbox("Regimen Type", ["SC Mixtard (BD)", "SC Insulatard BIDS (BD)", "SC Insulatard Basal-Bolus (ON)", "SC Actrapid (OD/BD/TDS)", "SC Glargine / Lantus (ON)"], key="sel_ins_type")
+                ins_t1 = st.selectbox("Insulin #1 Type", ins_types_options, index=0, key="sel_ins_t1")
             with c2:
-                ins_dose = st.text_input("Dose Details (e.g. 12u BD / 10u ON)", value="12u BD", key="txt_ins_dose")
-            val_insulin = f"{ins_type}: {ins_dose}"
+                ins_d1 = st.text_input("Dose #1", value="8u", key="txt_ins_d1")
+            with c3:
+                ins_f1 = st.selectbox("Freq #1", ins_freq_options, index=0, key="sel_ins_f1")
+                
+            c4, c5, c6 = st.columns([1.5, 1, 1])
+            with c4:
+                ins_t2 = st.selectbox("Insulin #2 (Optional)", ["None"] + ins_types_options, index=3, key="sel_ins_t2")
+            with c5:
+                ins_d2 = st.text_input("Dose #2", value="10u" if ins_t2 != "None" else "", key="txt_ins_d2")
+            with c6:
+                ins_f2 = st.selectbox("Freq #2", ins_freq_options, index=2, key="sel_ins_f2")
+                
+            val_insulin = f"{ins_t1} {ins_d1} {ins_f1}"
+            if ins_t2 and ins_t2 != "None" and ins_d2.strip():
+                val_insulin += f" + {ins_t2} {ins_d2} {ins_f2}"
 
         # 16. Prazosin
         m_prazosin = st.checkbox("Prazosin", value=False, key="chk_m_prazosin")
