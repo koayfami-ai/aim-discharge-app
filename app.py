@@ -154,7 +154,7 @@ def _get_reconciled_meds_data(ss):
         dose = ss.get('sel_hm_dapa_dose', '10 mg OD')
         stat = ss.get('sel_hm_dapa_stat', 'Continue in ward and discharge')
         reason = ss.get('txt_hm_dapa_reason', '')
-        m_name = f'Dapagliflozin {dose}'
+        m_name = f'Dapagliflozin (Dapa) {dose}'
         e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
         home_meds_list.append(e_str)
         if _is_continued_home_med(stat):
@@ -215,7 +215,7 @@ def _get_reconciled_meds_data(ss):
         else:
             withheld_home_meds.append((m_name, stat, reason))
 
-    # 9. Gliclazide 
+    # 9. Gliclazide Standard
     if ss.get('chk_hm_glic_std'):
         dose = ss.get('sel_hm_glic_std_dose', '80 mg')
         freq = ss.get('sel_hm_glic_std_freq', 'BD')
@@ -478,12 +478,19 @@ def _get_reconciled_meds_data(ss):
         if d_steps:
             dexa_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(d_steps)
 
+    ste_custom_summary = ''
+    if ss.get('chk_ste_custom'):
+        ste_det = ss.get('txt_ste_custom', '').strip()
+        if ste_det:
+            ste_custom_summary = f"Other Steroid Regime: {ste_det}"
+
     return {
         'home_meds_list': home_meds_list,
         'continued_home_meds': continued_home_meds,
         'withheld_home_meds': withheld_home_meds,
         'pred_regimen_summary': pred_summary,
-        'dexa_regimen_summary': dexa_summary
+        'dexa_regimen_summary': dexa_summary,
+        'ste_custom_summary': ste_custom_summary
     }
 
 def _apply_draft_to_session_state(data_dict):
@@ -1088,16 +1095,16 @@ with tab3:
     col_so1, col_so2 = st.columns(2)
     with col_so1:
         txt_so_fluid_balance_aim = st.text_input("Fluid Balance Aim (e.g. Target Neutral / -500ml/24h)", value="Target Neutral (0 ml/24h)", key="txt_so_fluid_balance_aim")
-        chk_so_salt = st.checkbox("Low Salt Diet", value=True, key="chk_so_salt")
+        chk_so_salt = st.checkbox("Low Salt / Cardiac Diet Protocol", value=True, key="chk_so_salt")
         chk_so_dm_diet = st.checkbox("Diabetic (DM) Diet Protocol", key="chk_so_dm_diet")
         
-        chk_so_cbg = st.checkbox("DXT / Reflo Monitoring", value=True, key="chk_so_cbg")
+        chk_so_cbg = st.checkbox("DXT / Reflo Monitoring Protocol", value=True, key="chk_so_cbg")
         txt_so_dxt_target = ""
         if chk_so_cbg:
             txt_so_dxt_target = st.text_input("DXT / Reflo Monitoring Target (mmol/L)", value="4.0 - 10.0 mmol/L", key="txt_so_dxt_target")
 
     with col_so2:
-        chk_so_vte = st.checkbox("DVT Prophylaxis", value=True, key="chk_so_vte")
+        chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
         so_vte_detail = ""
         if chk_so_vte:
             so_vte_detail = st.selectbox("DVT Regimen", ["SC Clexane / LMWH 40mg OD", "SC Heparin 5000u BD", "Mechanical IPC / TED Hose", "Withheld due to Bleeding Risk"], key="sel_so_vte_detail")
@@ -1106,7 +1113,7 @@ with tab3:
         chk_so_io = st.checkbox("Strict Input / Output (I/O) Charting", value=True, key="chk_so_io")
         chk_so_weight = st.checkbox("Daily Weight Monitoring Protocol", key="chk_so_weight")
         
-        chk_so_fluid_res = st.checkbox("Fluid Restriction", key="chk_so_fluid_res")
+        chk_so_fluid_res = st.checkbox("Fluid Restriction Protocol", key="chk_so_fluid_res")
         so_fluid_res_amount = ""
         if chk_so_fluid_res:
             so_fluid_res_amount = st.selectbox("Daily Fluid Limit", ["1.0 L/day", "1.2 L/day", "1.5 L/day", "2.0 L/day"], key="sel_so_fluid_res_amount")
@@ -1188,7 +1195,7 @@ with tab3:
             inmed_list.append(f"• IV Meropenem {mero_dose} {mero_freq} [Started: {mero_start if mero_start else 'N/A'} | Completed: {mero_comp if mero_comp else 'N/A'}]")
 
         # 6. Tazosin
-        chk_tazo = st.checkbox("IV Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
+        chk_tazo = st.checkbox("Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
         if chk_tazo:
             c_d, c_f = st.columns(2)
             tazo_dose = c_d.selectbox("Dose", ["2.25g", "3.375g", "4.5g"], key="sel_in_tazo_d")
@@ -1201,7 +1208,7 @@ with tab3:
             inmed_list.append(f"• Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
 
         # 7. Cefepime
-        chk_cefep = st.checkbox("IV Cefepime", key="chk_in_cefep")
+        chk_cefep = st.checkbox("Cefepime", key="chk_in_cefep")
         if chk_cefep:
             c_d, c_f = st.columns(2)
             cefep_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_cefep_d")
@@ -1214,7 +1221,7 @@ with tab3:
             inmed_list.append(f"• Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
 
         # 8. Ceftriaxone
-        chk_ceftri = st.checkbox("IV Ceftriaxone", key="chk_in_ceftri")
+        chk_ceftri = st.checkbox("Ceftriaxone", key="chk_in_ceftri")
         if chk_ceftri:
             c_d, c_f = st.columns(2)
             ceftri_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_ceftri_d")
@@ -1278,28 +1285,27 @@ with tab3:
             pantoin_start = pantoin_s_dt.strftime("%d/%m/%Y") if pantoin_s_dt else ""
             pantoin_comp = pantoin_c_dt.strftime("%d/%m/%Y") if pantoin_c_dt else ""
             inmed_list.append(f"• IV Pantoprazole {pantoin_dose} {pantoin_freq} [Started: {pantoin_start if pantoin_start else 'N/A'} | Completed: {pantoin_comp if pantoin_comp else 'N/A'}]")
-            
-        # 13. Nebuliser Salbutamol
-        chk_salb = st.checkbox("Nebuliser Salbutamol", key="chk_in_salb")
+
+        # 13. IV GTN
+        chk_gtnin = st.checkbox("IV GTN Infusion", key="chk_in_gtn")
+        if chk_gtnin:
+            c_s, c_c = st.columns(2)
+            gtnin_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_s")
+            gtnin_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_c")
+            gtnin_start = gtnin_s_dt.strftime("%d/%m/%Y") if gtnin_s_dt else ""
+            gtnin_comp = gtnin_c_dt.strftime("%d/%m/%Y") if gtnin_c_dt else ""
+            inmed_list.append(f"• IV GTN Infusion [Started: {gtnin_start if gtnin_start else 'N/A'} | Completed: {gtnin_comp if gtnin_comp else 'N/A'}]")
+
+        # 14. Nebuliser Salbutamol
+        chk_salb = st.checkbox("Nebuliser Salbutamol / Combivent", key="chk_in_salb")
         if chk_salb:
-            c_f = st.selectbox("Freq", ["4 hrly", "2 hrly", "PRN", "STAT"], key="sel_in_salb_f")
+            c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
             c_s, c_c = st.columns(2)
             salb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_salb_s")
             salb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_salb_c")
             salb_start = salb_s_dt.strftime("%d/%m/%Y") if salb_s_dt else ""
             salb_comp = salb_c_dt.strftime("%d/%m/%Y") if salb_c_dt else ""
             inmed_list.append(f"• Nebuliser Salbutamol {c_f} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
-       
-        # 14. Nebuliser Combivent
-        chk_comb = st.checkbox("Nebuliser Combivent", key="chk_in_comb")
-        if chk_comb:
-            c_f = st.selectbox("Freq", ["4 hrly", "2 hrly", "PRN", "STAT"], key="sel_in_comb_f")
-            c_s, c_c = st.columns(2)
-            comb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_comb_s")
-            comb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_comb_c")
-            comb_start = comb_s_dt.strftime("%d/%m/%Y") if comb_s_dt else ""
-            comb_comp = comb_c_dt.strftime("%d/%m/%Y") if comb_c_dt else ""
-            inmed_list.append(f"• Nebuliser Combivent {c_f} [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
 
         # 15. Neb Pulmicort
         chk_comb = st.checkbox("Nebuliser Pulmicort (Budesonide)", key="chk_in_pulm")
@@ -1332,7 +1338,7 @@ with tab3:
         chk_in_o_aug = st.checkbox("Oral Augmentin", key="chk_in_o_aug")
         if chk_in_o_aug:
             c_d, c_f = st.columns(2)
-            o_aug_d = c_d.selectbox("Dose", ["625 mg", "1 g"], key="sel_in_o_aug_d")
+            o_aug_d = c_d.selectbox("Dose", ["625 mg", "375 mg", "1 g"], key="sel_in_o_aug_d")
             o_aug_f = c_f.selectbox("Freq", ["TDS", "BD", "OD"], key="sel_in_o_aug_f")
             c_s, c_c = st.columns(2)
             o_aug_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_aug_s")
@@ -1799,7 +1805,7 @@ with tab4:
         ("Alk Phos", "U/L"),
         ("Albumin", "g/L"),
         ("Coag", "PT/aPTT/INR"),
-        ("CRP", "mg/dL"),
+        ("CRP", "mg/L"),
         ("Troponin", "ng/L"),
         ("NT-proBNP", "pg/mL"),
         ("Lactate", "mmol/L"),
@@ -1891,9 +1897,9 @@ with tab5:
     withheld_home_meds = []
 
     hm_statuses = [
-        "Continue in ward and upon discharge",
+        "Continue in ward and discharge",
         "Withheld and restart on discharge",
-        "Withheld and KIV restart during TCA",
+        "Withheld and KIV discharge later",
         "Off",
         "Reduce",
         "Increase"
@@ -1947,7 +1953,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_empa_stat, hm_empa_reason))
 
         # 4. Dapagliflozin (Dapa)
-        chk_hm_dapa = st.checkbox("Dapagliflozin", key="chk_hm_dapa")
+        chk_hm_dapa = st.checkbox("Dapagliflozin (Dapa)", key="chk_hm_dapa")
         if chk_hm_dapa:
             c_d, c_s = st.columns([2, 1])
             hm_dapa_dose = c_d.selectbox("Dose", ["10 mg OD"], key="sel_hm_dapa_dose")
@@ -1962,7 +1968,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_dapa_stat, hm_dapa_reason))
 
         # 5. Atorvastatin (Atorva)
-        chk_hm_atorva = st.checkbox("Atorvastatin", key="chk_hm_atorva")
+        chk_hm_atorva = st.checkbox("Atorvastatin (Atorva)", key="chk_hm_atorva")
         if chk_hm_atorva:
             c_d, c_s = st.columns([2, 1])
             hm_atorva_dose = c_d.selectbox("Dose", ["40 mg OD", "10 mg OD", "20 mg OD", "80 mg OD"], key="sel_hm_atorva_dose")
@@ -2023,8 +2029,8 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_glic_mr_stat, hm_glic_mr_reason))
 
     with col_hm2:
-        # 9. Gliclazide 
-        chk_hm_glic_std = st.checkbox("Gliclazide", key="chk_hm_glic_std")
+        # 9. Gliclazide (Standard)
+        chk_hm_glic_std = st.checkbox("Gliclazide (Standard)", key="chk_hm_glic_std")
         if chk_hm_glic_std:
             c_d, c_f, c_s = st.columns([1, 1, 1])
             hm_glic_std_dose = c_d.selectbox("Dose", ["40 mg", "80 mg", "120 mg", "160 mg"], key="sel_hm_glic_std_dose")
@@ -2266,7 +2272,7 @@ with tab5:
         if m_biso:
             c1, c2 = st.columns(2)
             with c1:
-                biso_dose = st.selectbox("Dose", ["1.25 mg", "2.5 mg", "3.75 mg", "5 mg", "7.5mg", "10mg"], key="sel_biso_dose")
+                biso_dose = st.selectbox("Dose", ["1.25 mg", "2.5 mg", "3.75 mg", "5 mg"], key="sel_biso_dose")
             with c2:
                 biso_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_biso_freq")
             val_biso = f"{biso_dose} {biso_freq}"
@@ -2302,7 +2308,7 @@ with tab5:
             with c1:
                 met_form = st.selectbox("Form", ["Metformin IR", "Metformin XR"], key="sel_met_form")
             with c2:
-                met_dose = st.selectbox("Dose", ["500 mg", "1 g", "2 g"], key="sel_met_dose")
+                met_dose = st.selectbox("Dose", ["500 mg", "1 g"], key="sel_met_dose")
             with c3:
                 met_freq = st.selectbox("Freq", ["BD", "OD", "TDS", "PRN"], key="sel_met_freq")
             val_metformin = f"{met_form} {met_dose} {met_freq}"
@@ -2320,22 +2326,19 @@ with tab5:
                 else:
                     glic_dose = st.selectbox("Dose", ["40 mg", "80 mg", "120 mg", "160 mg"], key="sel_glic_dose_std")
             with c3:
-                glic_freq = st.selectbox("Freq", ["OD", "BD"], key="sel_glic_freq")
+                glic_freq = st.selectbox("Freq", ["OD", "BD", "PRN"], key="sel_glic_freq")
             val_gliclazide = f"{glic_form} {glic_dose} {glic_freq}"
                 
         # 15. Subcutaneous Insulin Regimens
         m_insulin = st.checkbox("SC Insulin Regimens", value=False, key="chk_m_insulin")
         val_insulin = ""
         if m_insulin:
-            c1, c2, c3 = st.columns([1.5, 1, 1])
+            c1, c2 = st.columns([1.5, 1])
             with c1:
-                ins_type = st.selectbox("Regimen Type", ["SC Mixtard (BD)", "SC Insulatard BD", "SC Insulatard Basal-Bolus (ON)", "SC Actrapid (OD/BD/TDS)", "SC Glargine / Lantus (ON)"], key="sel_ins_type")
+                ins_type = st.selectbox("Regimen Type", ["SC Mixtard (BD)", "SC Insulatard BIDS (BD)", "SC Insulatard Basal-Bolus (ON)", "SC Actrapid (OD/BD/TDS)", "SC Glargine / Lantus (ON)"], key="sel_ins_type")
             with c2:
-                ins_type = st.selectbox("Regimen Type", ["SC Insulatard ON", "SC Actrapid (OD/BD/TDS)", "SC Novorapid (OD/BD/TDS))"], key="sel_ins_type")
-            with c3:
                 ins_dose = st.text_input("Dose Details (e.g. 12u BD / 10u ON)", value="12u BD", key="txt_ins_dose")
             val_insulin = f"{ins_type}: {ins_dose}"
-            
 
         # 16. Prazosin
         m_prazosin = st.checkbox("Prazosin", value=False, key="chk_m_prazosin")
@@ -2463,9 +2466,22 @@ with tab5:
 
         dexa_regimen_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(dexa_steps_list)
         st.text_area("Oral Dexamethasone Regimen Summary Box", value=dexa_regimen_summary, height=110)
-        
-        ste_custom = st.text_area("Other Steroid Regime", value="", key="txt_ste_custom")
-        
+
+    # Other Steroid Regimen
+    chk_ste_custom = st.checkbox("Prescribe Other Steroid Regimen", key="chk_ste_custom")
+    ste_custom = ""
+    ste_custome = ""
+    ste_custom_summary = ""
+    if chk_ste_custom:
+        ste_custom = st.text_area("Other Steroid Regimen Details", value="", key="txt_ste_custom", placeholder="e.g. Oral Methylprednisolone 16mg OD tapering over 10 days")
+        ste_custome = ste_custom
+        if ste_custom.strip():
+            ste_custom_summary = f"Other Steroid Regime: {ste_custom.strip()}"
+            st.text_area("Other Steroid Regimen Summary Box", value=ste_custom_summary, height=90)
+
+
+
+
 
 
     # Live Medication Reconciliation Preview Box
@@ -2479,6 +2495,7 @@ with tab5:
     live_withheld_home_meds = rec_data['withheld_home_meds']
     live_pred_regimen_summary = rec_data['pred_regimen_summary']
     live_dexa_regimen_summary = rec_data['dexa_regimen_summary']
+    live_ste_custom_summary = rec_data.get('ste_custom_summary', '')
 
     live_med_preview = "1. Master Pre-Admission / Home Medication Reconciliation List:\n"
     if live_home_meds_list:
@@ -2525,6 +2542,8 @@ with tab5:
         live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{live_pred_regimen_summary}\n"
     if live_dexa_regimen_summary:
         live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{live_dexa_regimen_summary}\n"
+    if live_ste_custom_summary:
+        live_med_preview += f"\n4. Oral Steroid Tapering Regimen:\n{live_ste_custom_summary}\n"
 
     live_med_preview += "\n5. Pre-Admission Medications Withheld / Discontinued:\n"
     if live_withheld_home_meds:
@@ -2810,12 +2829,17 @@ with tab6:
     if m_morphine: summary_text += f"{med_idx}. Syp Morphine: {val_morphine}\n"; med_idx += 1
     if m_pcm: summary_text += f"{med_idx}. Paracetamol: {val_pcm}\n"; med_idx += 1
     if med_custom: summary_text += f"• Additional Discharge Meds: {med_custom}\n"
-    if ste_custom: summary_text += f"• Other Steroid Regime: {ste_custome}\n"
-    
+
     if chk_p_reg and pred_regimen_summary:
         summary_text += f"\n{pred_regimen_summary}\n"
+    chk_ste_custom = st.session_state.get('chk_ste_custom', False)
+    ste_custom = st.session_state.get('txt_ste_custom', '').strip()
+    ste_custome = ste_custom
+
     if chk_d_reg and dexa_regimen_summary:
         summary_text += f"\n{dexa_regimen_summary}\n"
+    if chk_ste_custom and ste_custom:
+        summary_text += f"• Other Steroid Regime: {ste_custom}\n"
 
     # Withheld / Stopped Pre-admission Meds
     summary_text += "\nPre-Admission Medications Withheld / Discontinued:\n"
@@ -3085,13 +3109,13 @@ with tab6:
         if m_morphine: p_meds.add_run(f"{m_count}. Syp Morphine: {val_morphine}\n"); m_count += 1
         if m_pcm: p_meds.add_run(f"{m_count}. Paracetamol: {val_pcm}\n"); m_count += 1
         if med_custom: p_meds.add_run(f"• Additional Discharge Meds: {med_custom}\n")
-        if ste_custom: p_meds.add_run(f"• Other Steroid Regime: {ste_custome}\n")   
 
         if chk_p_reg and pred_regimen_summary:
             p_meds.add_run(f"\n{pred_regimen_summary}\n").bold = True
         if chk_d_reg and dexa_regimen_summary:
             p_meds.add_run(f"\n{dexa_regimen_summary}\n").bold = True
-            
+        if chk_ste_custom and ste_custom:
+            p_meds.add_run(f"\n• Other Steroid Regime: {ste_custom}\n").bold = True
 
         p_meds.add_run("\nPre-Admission Medications Withheld / Discontinued:\n").bold = True
         if withheld_home_meds:
@@ -3368,13 +3392,14 @@ with tab6:
         if m_morphine: med_lines.append(f"{m_count}. Syp Morphine: {val_morphine}"); m_count += 1
         if m_pcm: med_lines.append(f"{m_count}. Paracetamol: {val_pcm}"); m_count += 1
         if med_custom: med_lines.append(f"Additional Meds: {med_custom}")
-        if ste_custom: med_lines.append(f"Other Steroid Regime: {ste_custome}")
-        
+
         m_pdf_text += "<br/>".join(med_lines)
         if chk_p_reg and pred_regimen_summary:
             m_pdf_text += f"<br/><br/><b>{pred_regimen_summary.replace(chr(10), '<br/>')}</b>"
         if chk_d_reg and dexa_regimen_summary:
             m_pdf_text += f"<br/><br/><b>{dexa_regimen_summary.replace(chr(10), '<br/>')}</b>"
+        if chk_ste_custom and ste_custom:
+            m_pdf_text += f"<br/><br/><b>• Other Steroid Regime: {ste_custom.replace(chr(10), '<br/>')}</b>"
 
         m_pdf_text += "<br/><br/><b>Pre-Admission Medications Withheld / Discontinued:</b><br/>"
         if withheld_home_meds:
@@ -3434,6 +3459,7 @@ with tab6:
         ref_target_facility = st.text_input("Target Referral Facility / Clinic", value="Klinik Kesihatan / Hospital Cluster", key="txt_ref_facility")
         ref_target_dept = st.text_input("Receiving Department / Specialist", value="Cardiology / Nephrology / General Medicine", key="txt_ref_dept")
     with col_ref2:
+        ref_urgency = st.selectbox("Urgency Level", ["Routine (Within 2–4 weeks)", "Semi-Urgent (Within 1 week)", "Urgent / Immediate Transfer"], key="sel_ref_urgency")
         ref_reason = st.text_area("Primary Reason for Referral & Clinical Question", value="For continuation of clinical care, optimization of guideline-directed medical therapy, and monitoring of renal function.", key="txt_ref_reason")
 
     referral_text = (
@@ -3442,6 +3468,7 @@ with tab6:
         "================================================================================\n\n"
         f"Target Facility / Clinic: {ref_target_facility}\n"
         f"Receiving Specialist: {ref_target_dept}\n"
+        f"Urgency Level: {ref_urgency}    Date of Referral: {dis_date}\n\n"
         f"Primary Reason for Referral & Clinical Question:\n{ref_reason}\n\n"
         + summary_text
     )
@@ -3682,12 +3709,13 @@ with tab6:
         if m_morphine: p_meds.add_run(f"{m_count}. Syp Morphine: {val_morphine}\n"); m_count += 1
         if m_pcm: p_meds.add_run(f"{m_count}. Paracetamol: {val_pcm}\n"); m_count += 1
         if med_custom: p_meds.add_run(f"• Additional Discharge Meds: {med_custom}\n")
-        if ste_custom: p_meds.add_run(f"• Other Steroid Regime: {ste_custome}\n")   
 
         if chk_p_reg and pred_regimen_summary:
             p_meds.add_run(f"\n{pred_regimen_summary}\n").bold = True
         if chk_d_reg and dexa_regimen_summary:
             p_meds.add_run(f"\n{dexa_regimen_summary}\n").bold = True
+        if chk_ste_custom and ste_custom:
+            p_meds.add_run(f"\n• Other Steroid Regime: {ste_custom}\n").bold = True
 
         p_meds.add_run("\nPre-Admission Medications Withheld / Discontinued:\n").bold = True
         if withheld_home_meds:
@@ -3968,13 +3996,14 @@ with tab6:
         if m_morphine: med_lines.append(f"{m_count}. Syp Morphine: {val_morphine}"); m_count += 1
         if m_pcm: med_lines.append(f"{m_count}. Paracetamol: {val_pcm}"); m_count += 1
         if med_custom: med_lines.append(f"Additional Meds: {med_custom}")
-        if ste_custom: med_lines.append(f"Other Steroid Regime: {ste_custome}") 
 
         rm_pdf_text += "<br/>".join(med_lines)
         if chk_p_reg and pred_regimen_summary:
             rm_pdf_text += f"<br/><br/><b>{pred_regimen_summary.replace(chr(10), '<br/>')}</b>"
         if chk_d_reg and dexa_regimen_summary:
             rm_pdf_text += f"<br/><br/><b>{dexa_regimen_summary.replace(chr(10), '<br/>')}</b>"
+        if chk_ste_custom and ste_custom:
+            rm_pdf_text += f"<br/><br/><b>• Other Steroid Regime: {ste_custom.replace(chr(10), '<br/>')}</b>"
 
         rm_pdf_text += "<br/><br/><b>Pre-Admission Medications Withheld / Discontinued:</b><br/>"
         if withheld_home_meds:
