@@ -1167,7 +1167,12 @@ with tab4:
         ("Troponin", "ng/L"),
         ("NT-proBNP", "pg/mL"),
         ("Lactate", "mmol/L"),
-        ("Procalcitonin / D-Dimer", "ng/mL")
+        ("Procalcitonin / D-Dimer", "ng/mL"),
+        ("Other Ix #1", "Custom"),
+        ("Other Ix #2", "Custom"),
+        ("Other Ix #3", "Custom"),
+        ("Other Ix #4", "Custom"),
+        ("Other Ix #5", "Custom")
     ]
 
     lab_inputs = {}
@@ -1261,7 +1266,7 @@ with tab5:
     col_hm1, col_hm2 = st.columns(2)
     with col_hm1:
         # 1. Perindopril
-        chk_hm_perin = st.checkbox("ACEi / ARB — Perindopril", key="chk_hm_perin")
+        chk_hm_perin = st.checkbox("Perindopril", key="chk_hm_perin")
         if chk_hm_perin:
             c_d, c_s = st.columns([2, 1])
             hm_perin_dose = c_d.selectbox("Dose", ["4 mg OD", "2 mg OD", "6 mg OD", "8 mg OD"], key="sel_hm_perin_dose")
@@ -1276,7 +1281,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_perin_stat, hm_perin_reason))
 
         # 2. Entresto (Sacubitril / Valsartan)
-        chk_hm_entresto = st.checkbox("ARNI — Entresto (Sacubitril / Valsartan)", key="chk_hm_entresto")
+        chk_hm_entresto = st.checkbox("Entresto (Sacubitril / Valsartan)", key="chk_hm_entresto")
         if chk_hm_entresto:
             c_d, c_s = st.columns([2, 1])
             hm_entresto_dose = c_d.selectbox("Dose", ["50 mg BD", "25 mg BD", "100 mg BD", "150 mg BD", "200 mg BD"], key="sel_hm_entresto_dose")
@@ -1291,7 +1296,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_entresto_stat, hm_entresto_reason))
 
         # 3. Empagliflozin
-        chk_hm_empa = st.checkbox("SGLT2i — Empagliflozin", key="chk_hm_empa")
+        chk_hm_empa = st.checkbox("Empagliflozin", key="chk_hm_empa")
         if chk_hm_empa:
             c_d, c_s = st.columns([2, 1])
             hm_empa_dose = c_d.selectbox("Dose", ["10 mg OD", "25 mg OD"], key="sel_hm_empa_dose")
@@ -1306,7 +1311,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_empa_stat, hm_empa_reason))
 
         # 4. Dapagliflozin (Dapa)
-        chk_hm_dapa = st.checkbox("SGLT2i — Dapagliflozin (Dapa)", key="chk_hm_dapa")
+        chk_hm_dapa = st.checkbox("Dapagliflozin (Dapa)", key="chk_hm_dapa")
         if chk_hm_dapa:
             c_d, c_s = st.columns([2, 1])
             hm_dapa_dose = c_d.selectbox("Dose", ["10 mg OD"], key="sel_hm_dapa_dose")
@@ -1321,7 +1326,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_dapa_stat, hm_dapa_reason))
 
         # 5. Atorvastatin (Atorva)
-        chk_hm_atorva = st.checkbox("Statin — Atorvastatin (Atorva)", key="chk_hm_atorva")
+        chk_hm_atorva = st.checkbox("Atorvastatin (Atorva)", key="chk_hm_atorva")
         if chk_hm_atorva:
             c_d, c_s = st.columns([2, 1])
             hm_atorva_dose = c_d.selectbox("Dose", ["40 mg OD", "10 mg OD", "20 mg OD", "80 mg OD"], key="sel_hm_atorva_dose")
@@ -1336,7 +1341,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_atorva_stat, hm_atorva_reason))
 
         # 6. Metformin
-        chk_hm_metformin = st.checkbox("Oral Anti-Diabetic — Metformin", key="chk_hm_metformin")
+        chk_hm_metformin = st.checkbox("Metformin", key="chk_hm_metformin")
         if chk_hm_metformin:
             c_d, c_s = st.columns([2, 1])
             hm_metformin_dose = c_d.selectbox("Dose", ["500 mg BD", "1 g BD", "500 mg TDS", "850 mg BD", "1 g TDS", "500 mg OD", "1 g OD"], key="sel_hm_metformin_dose")
@@ -1367,7 +1372,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_ins_stat, hm_ins_reason))
 
         # 8. Gliclazide MR
-        chk_hm_glic_mr = st.checkbox("Oral Anti-Diabetic — Gliclazide MR", key="chk_hm_glic_mr")
+        chk_hm_glic_mr = st.checkbox("Gliclazide MR", key="chk_hm_glic_mr")
         if chk_hm_glic_mr:
             c_d, c_s = st.columns([2, 1])
             hm_glic_mr_dose = c_d.selectbox("Dose", ["30 mg OD", "60 mg OD", "90 mg OD", "120 mg OD"], key="sel_hm_glic_mr_dose")
@@ -1383,7 +1388,7 @@ with tab5:
 
     with col_hm2:
         # 9. Gliclazide (Standard)
-        chk_hm_glic_std = st.checkbox("Oral Anti-Diabetic — Gliclazide (Standard)", key="chk_hm_glic_std")
+        chk_hm_glic_std = st.checkbox("Gliclazide (Standard)", key="chk_hm_glic_std")
         if chk_hm_glic_std:
             c_d, c_f, c_s = st.columns([1, 1, 1])
             hm_glic_std_dose = c_d.selectbox("Dose", ["40 mg", "80 mg", "120 mg", "160 mg"], key="sel_hm_glic_std_dose")
@@ -1399,7 +1404,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_glic_std_stat, hm_glic_std_reason))
 
         # 10. Glyprin (Aspirin)
-        chk_hm_glyprin = st.checkbox("Antiplatelet — Glyprin (Aspirin)", key="chk_hm_glyprin")
+        chk_hm_glyprin = st.checkbox("Glyprin (Aspirin)", key="chk_hm_glyprin")
         if chk_hm_glyprin:
             c_d, c_s = st.columns([2, 1])
             hm_glyprin_dose = c_d.selectbox("Dose", ["100 mg OD"], key="sel_hm_glyprin_dose")
@@ -1414,7 +1419,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_glyprin_stat, hm_glyprin_reason))
 
         # 11. Spironolactone
-        chk_hm_spiro = st.checkbox("MRA — Spironolactone", key="chk_hm_spiro")
+        chk_hm_spiro = st.checkbox("Spironolactone", key="chk_hm_spiro")
         if chk_hm_spiro:
             c_d, c_f, c_s = st.columns([1, 1, 1])
             hm_spiro_dose = c_d.selectbox("Dose", ["25 mg", "12.5 mg", "37.5 mg", "50 mg"], key="sel_hm_spiro_dose")
@@ -1430,7 +1435,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_spiro_stat, hm_spiro_reason))
 
         # 12. Frusemide
-        chk_hm_fruse = st.checkbox("Diuretic — Frusemide", key="chk_hm_fruse")
+        chk_hm_fruse = st.checkbox("Frusemide", key="chk_hm_fruse")
         if chk_hm_fruse:
             c_d, c_f, c_s = st.columns([1, 1, 1])
             hm_fruse_dose = c_d.selectbox("Dose", ["40 mg", "20 mg", "60 mg", "80 mg"], key="sel_hm_fruse_dose")
@@ -1446,7 +1451,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_fruse_stat, hm_fruse_reason))
 
         # 13. Amlodipine
-        chk_hm_amlo = st.checkbox("CCB — Amlodipine", key="chk_hm_amlo")
+        chk_hm_amlo = st.checkbox("Amlodipine", key="chk_hm_amlo")
         if chk_hm_amlo:
             c_d, c_s = st.columns([2, 1])
             hm_amlo_dose = c_d.selectbox("Dose", ["10 mg OD", "5 mg OD"], key="sel_hm_amlo_dose")
@@ -1461,7 +1466,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_amlo_stat, hm_amlo_reason))
 
         # 14. Felodipine
-        chk_hm_felodipine = st.checkbox("CCB — Felodipine", key="chk_hm_felodipine")
+        chk_hm_felodipine = st.checkbox("Felodipine", key="chk_hm_felodipine")
         if chk_hm_felodipine:
             c_d, c_f, c_s = st.columns([1, 1, 1])
             hm_felod_dose = c_d.selectbox("Dose", ["5 mg", "10 mg"], key="sel_hm_felod_dose")
@@ -1477,7 +1482,7 @@ with tab5:
                 withheld_home_meds.append((med_name, hm_felod_stat, hm_felod_reason))
 
         # 15. Bisoprolol
-        chk_hm_biso = st.checkbox("Beta Blocker — Bisoprolol", key="chk_hm_biso")
+        chk_hm_biso = st.checkbox("Bisoprolol", key="chk_hm_biso")
         if chk_hm_biso:
             c_d, c_s = st.columns([2, 1])
             hm_biso_dose = c_d.selectbox("Dose", ["2.5 mg OD", "1.25 mg OD", "3.75 mg OD", "5 mg OD", "7.5 mg OD", "10 mg OD"], key="sel_hm_biso_dose")
@@ -1563,7 +1568,7 @@ with tab5:
             val_rocal = f"{rocal_dose} {rocal_freq}"
         
         # 4. SGLT2i
-        m_sglt2 = st.checkbox("SGLT2i (Dapagliflozin / Empagliflozin)", value=True, key="chk_m_sglt2")
+        m_sglt2 = st.checkbox("Dapagliflozin / Empagliflozin", value=True, key="chk_m_sglt2")
         val_sglt2 = ""
         if m_sglt2:
             sglt2_choice = st.selectbox("Regimen", ["Dapagliflozin 10mg OD (Fixed)", "Empagliflozin 10mg OD", "Empagliflozin 25mg OD"], key="sel_sglt2_choice")
@@ -1643,7 +1648,7 @@ with tab5:
             val_perin = f"{perin_dose} {perin_freq}"
 
         # 12. ARNI (Sacubitril / Valsartan)
-        m_arni = st.checkbox("ARNI (Sacubitril / Valsartan)", value=False, key="chk_m_arni")
+        m_arni = st.checkbox("Entresto (Sacubitril / Valsartan)", value=False, key="chk_m_arni")
         val_arni = ""
         if m_arni:
             c1, c2 = st.columns(2)
@@ -1884,7 +1889,8 @@ with tab5:
     else:
         live_med_preview += "• Nil pre-admission home medications withheld or discontinued.\n"
 
-    st.info(live_med_preview)
+    st.session_state["txt_live_med_preview"] = live_med_preview
+    st.text_area("📋 Live Medication Reconciliation Summary Box (Copyable Preview)", value=live_med_preview, height=260, key="txt_live_med_preview")
 
 with tab6:
     st.header("6. Final Review & Export Options")
@@ -2184,6 +2190,7 @@ with tab6:
 
     # UI Section for Plain Text Box
     st.subheader("Generated Summary Preview")
+    st.session_state["txt_summary_preview"] = summary_text
     st.text_area("Plain Text Summary (Copyable for Electronic Health Record / HIS)", value=summary_text, height=350, key="txt_summary_preview")
 
     # Define DOCX & PDF generators for Discharge Summary
@@ -2792,6 +2799,7 @@ with tab6:
         + summary_text
     )
 
+    st.session_state["txt_referral_preview"] = referral_text
     st.text_area("Plain Text Referral Letter (Copyable for EHR)", value=referral_text, height=300, key="txt_referral_preview")
 
     def generate_referral_docx():
